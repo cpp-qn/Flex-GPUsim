@@ -69,7 +69,7 @@ private:
 
 class LocalInterconnect {
 public:
-    LocalInterconnect(const struct inct_config& m_localinct_config);
+    explicit LocalInterconnect(const struct inct_config& m_localinct_config);
     ~LocalInterconnect();
     static LocalInterconnect* New(const struct inct_config& m_inct_config);
     void CreateInterconnect(unsigned n_shader, unsigned n_mem);
@@ -82,6 +82,18 @@ public:
     void Advance();
     bool Busy() const;
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
+    std::vector<xbar_router*> getNet()
+    {
+        return net;
+    }
+    std::vector<std::vector<std::queue<Packet>>> getInbuffersList()
+    {
+        return in_buffers_list;
+    }
+    std::vector<std::vector<std::queue<Packet>>> getOutbuffersList()
+    {
+        return out_buffers_list;
+    }
 
 
 protected:
@@ -89,7 +101,8 @@ protected:
     unsigned n_shader, n_mem;
     unsigned n_subnets;
     std::vector<xbar_router*> net;
-
+    std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
+    std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
 };
 
 class MCM_icnt {
@@ -106,8 +119,8 @@ public:
         m_icnt_latency_queues.resize(2 * gpm_num);
         for (int i = 0; i < gpm_num; i++)
         {
-            m_icnt_latency_queues[i][0] = new crossbar_latency_queue(crossbar_config);
-            m_icnt_latency_queues[i][1] = new crossbar_latency_queue(crossbar_config);
+            m_icnt_latency_queues[i][0] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
+            m_icnt_latency_queues[i][1] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
         }
     }
     // 必须通过参数列表初始化 //const&
