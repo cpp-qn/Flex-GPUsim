@@ -20,12 +20,8 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="37fb9991-23d3-4735-b8a0-a95e93f2e6f3" name="变更" comment="dev_gqn_2st">
+    <list default="true" id="37fb9991-23d3-4735-b8a0-a95e93f2e6f3" name="变更" comment="dev_gqn_3rd">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/crossbar.h" beforeDir="false" afterPath="$PROJECT_DIR$/crossbar.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/crossbar_latency_queue.cpp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/crossbar_latency_queue.h" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/mem_fetch.h" beforeDir="false" afterPath="$PROJECT_DIR$/mem_fetch.h" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -118,7 +114,7 @@
       <workItem from="1673810599226" duration="2189000" />
       <workItem from="1673865197001" duration="1044000" />
       <workItem from="1673866473374" duration="202000" />
-      <workItem from="1673866750301" duration="7753000" />
+      <workItem from="1673866750301" duration="7850000" />
     </task>
     <task id="LOCAL-00001" summary="first">
       <created>1673810662170</created>
@@ -155,7 +151,14 @@
       <option name="project" value="LOCAL" />
       <updated>1673879158313</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="dev_gqn_3rd">
+      <created>1673888537847</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1673888537847</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -193,6 +196,7 @@
     <MESSAGE value="gqn-3rd" />
     <MESSAGE value="dev_gqn_1st" />
     <MESSAGE value="dev_gqn_2st" />
-    <option name="LAST_COMMIT_MESSAGE" value="dev_gqn_2st" />
+    <MESSAGE value="dev_gqn_3rd" />
+    <option name="LAST_COMMIT_MESSAGE" value="dev_gqn_3rd" />
   </component>
 </project>
