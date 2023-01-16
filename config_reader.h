@@ -13,6 +13,7 @@ public:
     std::map<std::string,int> m_compute_capability = {};
     std::map<std::string,std::string> l1_cache_config={};
     std::map<std::string,std::string> l2_cache_config={};
+    std::map<std::string, int> crossbar_config = {};
 //    std::map<std::string, std::tuple<int, std::string> > gpu_isa_latency = {};
     std::map<std::string, std::tuple<int , std::string> > gpu_isa_latency = {};
 

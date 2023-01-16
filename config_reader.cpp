@@ -99,6 +99,16 @@ void gpu_config::read_config(const std::string &file_s) {
             }
             key = end_config;
         }
+        if (key == "##crossbar_config") {
+            std::getline(file, single_line);
+            config_split(single_line, ":", key, value);
+            while (single_line.compare(0, tmp_s.size(), tmp_s) != 0) {
+                crossbar_config.insert(std::pair<std::string, int>(key, std::stoi(value)));
+//                std::cout << key << " " << value << std::endl;
+                std::getline(file, single_line);
+                config_split(single_line, ":", key, value);
+            } //循环读入
+        }
         if(key!=end_config){
             m_gpu_config.insert(std::pair<std::string, std::string>(key, value));
         }

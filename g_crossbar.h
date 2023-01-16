@@ -134,7 +134,7 @@ protected:
     std::vector<xbar_router*> net;
 
 };
-
+/*****
 //
 class MCM_icnt {
     std::vector<LocalInterconnect> icnts;
@@ -148,9 +148,9 @@ class MCM_icnt {
     }
 
     void icnt_connect_cycle() {
-
+        for (int i = 0; i < gpm_num)
     }
 };
 //
-
+*****/
 #endif //FLEX_GPUSIM_CROSSBAR_H
