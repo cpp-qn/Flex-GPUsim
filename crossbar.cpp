@@ -231,10 +231,14 @@ bool MCM_icnt::HasBuffer(unsigned int deviceID, unsigned int size) const {
 void MCM_icnt::icnt_connect_cycle() {
     for (int i = 0; i < gpm_num; i++)
     {
-        m_icnt_latency_queues[0][i]->crossbar_latency_queue_cycle(m_icnts[i]->get, m_icnts[(i + 1) % gpm_num]);
+        m_icnt_latency_queues[0][i]->crossbar_latency_queue_cycle(m_icnts[i]->getOutbuffersList()[3], m_icnts[(i + 1)
+        % gpm_num]->getInbuffersList()[2]);
         //0表示顺时针方向,
         // 1表示逆时针方向
-        m_icnt_latency_queues[1][i]->crossbar_latency_queue_cycle(m_icnts[(i + 1) % gpm_num], m_icnts[i]);
+        m_icnt_latency_queues[1][i]->crossbar_latency_queue_cycle(m_icnts[(i + 1)
+                                                                          % gpm_num]->getOutbuffersList()[2], //GPM同,
+                                                                  // 位置互换
+                                                                  m_icnts[i]->getInbuffersList()[3]);
     }
 }
 
