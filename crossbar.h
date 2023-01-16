@@ -9,7 +9,7 @@
 #include <map>
 #include <queue>
 #include <vector>
-#include "crossbar_latency_queue.h"
+//#include "crossbar_latency_queue.h"
 
 
 enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1 };
@@ -22,6 +22,16 @@ struct inct_config {
     unsigned out_buffer_limit;
     unsigned subnets;
     Arbiteration_type arbiter_algo;
+};
+
+struct Packet {
+    Packet(void* m_data, unsigned m_output_deviceID) {
+        data = m_data;
+        output_deviceID = m_output_deviceID;
+    }
+    void* data;
+    unsigned output_deviceID;
+    std::queue<int> path;
 };
 
 class xbar_router {
@@ -44,16 +54,15 @@ public:
 private:
     void RR_Advance();
 
-    struct Packet {
-        Packet(void* m_data, unsigned m_output_deviceID) {
-            data = m_data;
-            output_deviceID = m_output_deviceID;
-
-        }
-        void* data;
-        unsigned output_deviceID;
-        std::queue<int> path;
-    };
+//    struct Packet {
+//        Packet(void* m_data, unsigned m_output_deviceID) {
+//            data = m_data;
+//            output_deviceID = m_output_deviceID;
+//        }
+//        void* data;
+//        unsigned output_deviceID;
+//        std::queue<int> path;
+//    };
     std::vector<std::queue<Packet> > in_buffers;
     std::vector<std::queue<Packet> > out_buffers;
     unsigned _n_shader, _n_mem, total_nodes;
@@ -82,19 +91,6 @@ public:
     void Advance();
     bool Busy() const;
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
-    std::vector<xbar_router*> getNet()
-    {
-        return net;
-    }
-    std::vector<std::vector<std::queue<Packet>>> getInbuffersList()
-    {
-        return in_buffers_list;
-    }
-    std::vector<std::vector<std::queue<Packet>>> getOutbuffersList()
-    {
-        return out_buffers_list;
-    }
-
 
 protected:
     const inct_config& m_inct_config;
@@ -106,14 +102,12 @@ protected:
 };
 
 class MCM_icnt {
-    //以下部分先不做捏
 public:
     MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string, int>
             & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {
         n_subnets = m_inct_config.subnets;
         m_icnts.resize(gpm_num);
-        for (int i = 0; i < gpm_num; i++)
-        {
+        for (int i = 0; i < gpm_num; i++) {
             m_icnts[i] = LocalInterconnect::New(m_inct_config);
         }
         m_icnt_latency_queues.resize(2 * gpm_num);
