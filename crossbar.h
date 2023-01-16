@@ -9,6 +9,7 @@
 #include <map>
 #include <queue>
 #include <vector>
+#include "crossbar_latency_queue.h"
 
 
 enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1 };
@@ -93,7 +94,24 @@ protected:
 
 class MCM_icnt {
     //以下部分先不做捏
-    void init();
+public:
+    MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string, int>
+            & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {
+        n_subnets = m_inct_config.subnets;
+        m_icnts.resize(gpm_num);
+        for (int i = 0; i < gpm_num; i++)
+        {
+            m_icnts[i] = LocalInterconnect::New(m_inct_config);
+        }
+        m_icnt_latency_queues.resize(2 * gpm_num);
+        for (int i = 0; i < gpm_num; i++)
+        {
+            m_icnt_latency_queues[i][0] = new crossbar_latency_queue(crossbar_config);
+            m_icnt_latency_queues[i][1] = new crossbar_latency_queue(crossbar_config);
+        }
+    }
+    // 必须通过参数列表初始化 //const&
+    //void init();
     void icnt_cycle();
     void icnt_connect_cycle();
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
@@ -103,14 +121,15 @@ class MCM_icnt {
     // 这部分张翼翔同志负责（暂定）
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
-    void* Pop(unsigned ouput_deviceID);
+    void* Pop(unsigned output_deviceID); //开始修改
 
 protected:
-    std::vector<LocalInterconnect> m_icnts;
+    std::vector<LocalInterconnect*> m_icnts;
+    std::vector<std::vector<crossbar_latency_queue*>> m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
     unsigned n_subnets;
-
+    unsigned gpm_num;
 };
 
 #endif //FLEX_GPUSIM_CROSSBAR_H

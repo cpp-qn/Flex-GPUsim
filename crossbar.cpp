@@ -166,7 +166,7 @@ void LocalInterconnect::Push(unsigned input_deviceID, unsigned output_deviceID,
     net[subnet]->Push(input_deviceID, output_deviceID, data, size);
 }
 
-void* LocalInterconnect::Pop(unsigned ouput_deviceID) {
+void* LocalInterconnect::Pop(unsigned ouput_deviceID) { //这里就不用改了
     // 0-_n_shader-1 indicates reply(network 1), otherwise request(network 0)
     int subnet = 0;
     if (ouput_deviceID < n_shader) subnet = 1;
@@ -197,5 +197,47 @@ bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const {
 }
 
 
+void MCM_icnt::Push(unsigned int input_deviceID, unsigned int output_deviceID, void *data, unsigned int size) {
+    //unsigned subnet;
+    unsigned gpm_rank;
+    if (input_deviceID < n_shader)
+    {
+        //subnet = 0;
+        gpm_rank = (input_deviceID / (n_shader / gpm_num));
+    } else {
+        //subnet = 1;
+        gpm_rank = ((input_deviceID - n_shader) / (n_mem / gpm_num));
+    }
+    m_icnts[gpm_rank]->Push(input_deviceID, output_deviceID, data, size);
+}
 
+void *MCM_icnt::Pop(unsigned int output_deviceID) {
+    unsigned gpm_rank;
+    if (output_deviceID < n_shader)
+    {
+        //subnet = 0;
+        gpm_rank = (output_deviceID / (n_shader / gpm_num));
+    } else {
+        //subnet = 1;
+        gpm_rank = ((output_deviceID - n_shader) / (n_mem / gpm_num));
+    }
+    return m_icnts[gpm_rank]->Pop(output_deviceID);
+}
 
+bool MCM_icnt::HasBuffer(unsigned int deviceID, unsigned int size) const {
+    return false;
+}
+
+void MCM_icnt::icnt_connect_cycle() {
+    for (int i = 0; i < gpm_num; i++)
+    {
+        m_icnt_latency_queues[0][i]->crossbar_latency_queue_cycle(m_icnts[i]->get, m_icnts[(i + 1) % gpm_num]);
+        //0表示顺时针方向,
+        // 1表示逆时针方向
+        m_icnt_latency_queues[1][i]->crossbar_latency_queue_cycle(m_icnts[(i + 1) % gpm_num], m_icnts[i]);
+    }
+}
+
+void MCM_icnt::icnt_cycle() {
+
+}

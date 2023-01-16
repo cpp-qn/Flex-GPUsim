@@ -40,6 +40,17 @@ public:
         m_icnt = LocalInterconnect::New(g_icnt_config);
         m_icnt->CreateInterconnect(stoi(m_gpu_configs.m_gpu_config["sm_num"]),stoi(m_gpu_configs.m_gpu_config["mem_num"])); //new X-bar
     }
+    void creat_m_icnts()
+    {
+        g_icnt_config.in_buffer_limit = 512;
+        g_icnt_config.out_buffer_limit = 512;
+        g_icnt_config.subnets = 2;
+        g_icnt_config.arbiter_algo = NAIVE_RR;
+        MCM_inct = new MCM_icnt(g_icnt_config, stoi(m_gpu_configs.m_gpu_config["sm_num"]), stoi(m_gpu_configs
+        .m_gpu_config["mem_num"]), stoi(m_gpu_configs.m_gpu_config["gpm_num"]), m_gpu_configs.crossbar_config); //初始化
+
+    }
+
 
     void launch_kernel(int kernel_id);
 
@@ -56,6 +67,8 @@ public:
     gpu_config m_gpu_configs;
     struct inct_config g_icnt_config;
     LocalInterconnect* m_icnt;
+    MCM_icnt* MCM_inct;
+
     std::string active_benchmark;
     trace_reader* traceReader;
     kernel* m_active_kernel;

@@ -99,4 +99,12 @@ public:
     new_addr_type addrdec_mask[N_ADDRDEC];
 };
 
+struct Packet { //打包
+    Packet(void* m_data, unsigned m_output_deviceID) {
+        data = m_data;
+        output_deviceID = m_output_deviceID;
+    }
+    void* data;
+    unsigned output_deviceID;
+}; //外置
 #endif //FLEX_GPUSIM_MEM_FETCH_H
