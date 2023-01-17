@@ -23,7 +23,7 @@ xbar_router::xbar_router(unsigned router_id, enum Interconnect_type m_type,
                          std::vector<std::queue<Packet>> &out_buffers_2,
                          std::vector<std::queue<Packet>> &out_buffers_3) :
         _in_buffers(in_buffers), _out_buffers_0(out_buffers_0), _out_buffers_1(out_buffers_1),
-        _out_buffers_2(out_buffers_2), _out_buffers_3(out_buffers_3){
+        _out_buffers_2(out_buffers_2), _out_buffers_3(out_buffers_3) {
     m_id = router_id;
     router_type = m_type;
     _n_mem = n_mem;
