@@ -109,6 +109,10 @@ bool xbar_router::Busy() const {
     return false;
 }
 
+void xbar_router::get_path(int output_deviceID) {
+    int t = m_
+    if (output_deviceID )
+}
 
 // assume all the packets are one flit
 #define LOCAL_INCT_FLIT_SIZE 40
@@ -125,6 +129,7 @@ LocalInterconnect::LocalInterconnect(
         : m_inct_config(m_localinct_config) {
     n_shader = 0;
     n_mem = 0;
+    gpm_num = 0;
     n_subnets = m_localinct_config.subnets;
 }
 
@@ -135,20 +140,28 @@ LocalInterconnect::~LocalInterconnect() {
 }
 
 void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
-                                           unsigned m_n_mem) {
+                                           unsigned m_n_mem, unsigned m_gpm_num) {
     n_shader = m_n_shader;
     n_mem = m_n_mem;
+    gpm_num = m_gpm_num;
 
     net.resize(n_subnets);
     for (unsigned i = 0; i < n_subnets; ++i) {
         net[i] = new xbar_router(i, static_cast<Interconnect_type>(i), m_n_shader,
-                                 m_n_mem, m_inct_config);
+                                 m_n_mem, gpm_num, m_inct_config);
     }
+    in_buffers_list.resize(4);
+    out_buffers_list.resize(4);
+    std::vector<std::queue<Packet>> in_buffers_0;
+    in_buffers_0.resize(n_shader/gpm_num);
+    in_buffers_list.push_back(in_buffers_0);
 }
 
 void LocalInterconnect::Init() {
     // empty
     // there is nothing to do
+    // and now
+
 }
 
 void LocalInterconnect::Push(unsigned input_deviceID, unsigned output_deviceID,

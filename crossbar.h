@@ -9,7 +9,7 @@
 #include <map>
 #include <queue>
 #include <vector>
-//#include "crossbar_latency_queue.h"
+#include "crossbar_latency_queue.h"
 
 
 enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1 };
@@ -37,7 +37,7 @@ struct Packet {
 class xbar_router {
 public:
     xbar_router(unsigned router_id, enum Interconnect_type m_type,
-                unsigned n_shader, unsigned n_mem,
+                unsigned n_shader, unsigned n_mem, unsigned gpm_num,
                 const struct inct_config& m_localinct_config);
     ~xbar_router();
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
@@ -66,6 +66,7 @@ private:
     std::vector<std::queue<Packet> > in_buffers;
     std::vector<std::queue<Packet> > out_buffers;
     unsigned _n_shader, _n_mem, total_nodes;
+    unsigned gpm_num;
     unsigned in_buffer_limit, out_buffer_limit;
     unsigned next_node_id;       // used for RR arbit
     unsigned m_id;
@@ -81,7 +82,7 @@ public:
     explicit LocalInterconnect(const struct inct_config& m_localinct_config);
     ~LocalInterconnect();
     static LocalInterconnect* New(const struct inct_config& m_inct_config);
-    void CreateInterconnect(unsigned n_shader, unsigned n_mem);
+    void CreateInterconnect(unsigned n_shader, unsigned n_mem, unsigned gpm_num);
 
     // node side functions
     void Init();
@@ -95,6 +96,7 @@ public:
 protected:
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
+    unsigned gpm_num;
     unsigned n_subnets;
     std::vector<xbar_router*> net;
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
@@ -109,6 +111,7 @@ public:
         m_icnts.resize(gpm_num);
         for (int i = 0; i < gpm_num; i++) {
             m_icnts[i] = LocalInterconnect::New(m_inct_config);
+            m_icnts[i]->CreateInterconnect(n_shader, n_mem, gpm_num);
         }
         m_icnt_latency_queues.resize(2 * gpm_num);
         for (int i = 0; i < gpm_num; i++)
@@ -118,7 +121,7 @@ public:
         }
     }
     // 必须通过参数列表初始化 //const&
-    //void init();
+    //void Init();
     void icnt_cycle();
     void icnt_connect_cycle();
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
