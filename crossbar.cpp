@@ -15,7 +15,7 @@
 #include "mem_fetch.h"
 
 xbar_router::xbar_router(unsigned router_id, enum Interconnect_type m_type,
-                         unsigned n_shader, unsigned n_mem, unsigned gpm_num,
+                         unsigned n_shader, unsigned n_mem,  unsigned gpm_id, unsigned gpm_num,
                          const struct inct_config& m_localinct_config,
                          std::vector<std::queue<Packet>> &in_buffers,
                          std::vector<std::queue<Packet>> &out_buffers_0,
@@ -30,9 +30,10 @@ xbar_router::xbar_router(unsigned router_id, enum Interconnect_type m_type,
     _n_shader = n_shader;
     total_nodes = n_shader + n_mem;
     m_gpm_num = gpm_num;
-    GPM_n_shader = _n_shader / m_gpm_num;
-    GPM_n_mem = _n_mem / m_gpm_num;
-    new_total_nodes = GPM_n_shader * GPM_n_mem;
+    m_gpm_id = gpm_id;
+    gpm_n_shader = _n_shader / m_gpm_num;
+    gpm_n_mem = _n_mem / m_gpm_num;
+    new_total_nodes = gpm_n_shader * gpm_n_mem;
     in_buffer_limit = m_localinct_config.in_buffer_limit;
     out_buffer_limit = m_localinct_config.out_buffer_limit;
     arbit_type = m_localinct_config.arbiter_algo;
@@ -150,12 +151,98 @@ bool xbar_router::Busy() const {
         if (!_out_buffers_0[i].empty()) return true;
         if (!_out_buffers_1[i].empty()) return true;
     }
-    return false;A
+    return false;
 }
 
 void xbar_router::get_path(int output_deviceID, Packet &packet) {
-//    int t = m_
-//    if (output_deviceID )
+    if (m_gpm_id == 0) {
+        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
+            packet.path.push(1);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
+            packet.path.push(1);
+            packet.path.push(2);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
+            packet.path.push(3);
+            return;
+        }
+    }
+    else if (m_gpm_id == 1) {
+        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
+            packet.path.push(0);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
+            packet.path.push(2);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
+            packet.path.push(2);
+            packet.path.push(3);
+            return;
+        }
+    }
+    else if (m_gpm_id == 2) {
+        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
+            packet.path.push(3);
+            packet.path.push(0);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
+            packet.path.push(1);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
+            packet.path.push(3);
+            return;
+        }
+    }
+    else if (m_gpm_id == 3) {
+        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
+            packet.path.push(0);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
+            packet.path.push(0);
+            packet.path.push(1);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
+            packet.path.push(2);
+            return;
+        }
+        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
+            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
+            return;
+        }
+    }
 }
 
 // assume all the packets are one flit
@@ -184,20 +271,21 @@ LocalInterconnect::~LocalInterconnect() {
 }
 
 void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
-                                           unsigned m_n_mem, unsigned m_gpm_num) {
+                                           unsigned m_n_mem, unsigned m_gpm_id, unsigned m_gpm_num) {
     n_shader = m_n_shader;
     n_mem = m_n_mem;
     gpm_num = m_gpm_num;
+    gpm_id = m_gpm_id;
 
     CreateBuffers();
 
     net.resize(n_subnets);
     net[0] = new xbar_router(0, static_cast<Interconnect_type>(0), m_n_shader,
-                             m_n_mem, gpm_num, m_inct_config, in_buffers_list[0],
+                             m_n_mem, gpm_id, gpm_num, m_inct_config, in_buffers_list[0],
                              out_buffers_list[0], out_buffers_list[1],
                              out_buffers_list[2], out_buffers_list[3]);
     net[1] = new xbar_router(1, static_cast<Interconnect_type>(1), m_n_shader,
-                             m_n_mem, gpm_num, m_inct_config, in_buffers_list[1],
+                             m_n_mem, gpm_id, gpm_num, m_inct_config, in_buffers_list[1],
                              out_buffers_list[0], out_buffers_list[1],
                              out_buffers_list[2], out_buffers_list[3]);
 //    net[0]->init_buffers(in_buffers_list[0],

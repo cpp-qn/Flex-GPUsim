@@ -37,7 +37,7 @@ struct Packet {
 class xbar_router {
 public:
     xbar_router(unsigned router_id, enum Interconnect_type m_type,
-                unsigned n_shader, unsigned n_mem, unsigned gpm_num,
+                unsigned n_shader, unsigned n_mem, unsigned gpm_id, unsigned gpm_num,
                 const struct inct_config& m_localinct_config,
                 std::vector<std::queue<Packet>> &in_buffers,
                 std::vector<std::queue<Packet>> &out_buffers_0,
@@ -79,10 +79,11 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_2;
     std::vector<std::queue<Packet>>& _out_buffers_3;
     unsigned _n_shader, _n_mem, total_nodes;
-    unsigned m_gpm_num, GPM_n_shader, GPM_n_mem;
+    unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
     unsigned in_buffer_limit, out_buffer_limit;
     unsigned next_node_id;       // used for RR arbit
     unsigned m_id;
+    unsigned m_gpm_id;
     enum Interconnect_type router_type;
     unsigned active_in_buffers, active_out_buffers;
     Arbiteration_type arbit_type;
@@ -102,7 +103,7 @@ public:
     explicit LocalInterconnect(const struct inct_config& m_localinct_config);
     ~LocalInterconnect();
     static LocalInterconnect* New(const struct inct_config& m_inct_config);
-    void CreateInterconnect(unsigned n_shader, unsigned n_mem, unsigned gpm_num);
+    void CreateInterconnect(unsigned n_shader, unsigned n_mem, unsigned gpm_id, unsigned gpm_num);
     void CreateBuffers();
 
     // node side functions
@@ -118,7 +119,7 @@ protected:
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
     unsigned connect_buffer_width;
-    unsigned gpm_num;
+    unsigned gpm_id, gpm_num;
     unsigned n_subnets;
     std::vector<xbar_router*> net;
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
@@ -133,7 +134,7 @@ public:
         m_icnts.resize(gpm_num);
         for (int i = 0; i < gpm_num; i++) {
             m_icnts[i] = LocalInterconnect::New(m_inct_config);
-            m_icnts[i]->CreateInterconnect(n_shader, n_mem, gpm_num);
+            m_icnts[i]->CreateInterconnect(n_shader, n_mem, i, gpm_num);
         }
         m_icnt_latency_queues.resize(2 * gpm_num);
         for (int i = 0; i < gpm_num; i++)
