@@ -38,7 +38,12 @@ class xbar_router {
 public:
     xbar_router(unsigned router_id, enum Interconnect_type m_type,
                 unsigned n_shader, unsigned n_mem, unsigned gpm_num,
-                const struct inct_config& m_localinct_config);
+                const struct inct_config& m_localinct_config,
+                std::vector<std::queue<Packet>> &in_buffers,
+                std::vector<std::queue<Packet>> &out_buffers_0,
+                std::vector<std::queue<Packet>> &out_buffers_1,
+                std::vector<std::queue<Packet>> &out_buffers_2,
+                std::vector<std::queue<Packet>> &out_buffers_3);
     ~xbar_router();
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
@@ -50,7 +55,12 @@ public:
     bool Has_Buffer_Out(unsigned output_deviceID, unsigned size);
 //    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    int get_next_GPM(int dst_GPM); //2->last; 3->next;
-    void get_path(int output_deviceID);
+    void get_path(int output_deviceID, Packet &packet);
+//    void init_buffers(std::vector<std::queue<Packet>>& in_buffers,
+//                      std::vector<std::queue<Packet>>& out_buffers_0,
+//                      std::vector<std::queue<Packet>>& out_buffers_1,
+//                      std::vector<std::queue<Packet>>& out_buffers_2,
+//                      std::vector<std::queue<Packet>>& out_buffers_3);
 private:
     void RR_Advance();
 
@@ -63,10 +73,13 @@ private:
 //        unsigned output_deviceID;
 //        std::queue<int> path;
 //    };
-    std::vector<std::queue<Packet> > in_buffers;
-    std::vector<std::queue<Packet> > out_buffers;
+    std::vector<std::queue<Packet>>& _in_buffers;
+    std::vector<std::queue<Packet>>& _out_buffers_0;
+    std::vector<std::queue<Packet>>& _out_buffers_1;
+    std::vector<std::queue<Packet>>& _out_buffers_2;
+    std::vector<std::queue<Packet>>& _out_buffers_3;
     unsigned _n_shader, _n_mem, total_nodes;
-    unsigned gpm_num;
+    unsigned m_gpm_num, GPM_n_shader, GPM_n_mem;
     unsigned in_buffer_limit, out_buffer_limit;
     unsigned next_node_id;       // used for RR arbit
     unsigned m_id;
@@ -75,6 +88,13 @@ private:
     Arbiteration_type arbit_type;
 
     friend class LocalInterconnect;
+
+    unsigned new_total_nodes;
+    unsigned connect_buffer_width;
+    unsigned active_in_buffers_0, active_out_buffers_0;
+    unsigned active_in_buffers_1, active_out_buffers_1;
+    unsigned active_in_buffers_2, active_out_buffers_2;
+    unsigned active_in_buffers_3, active_out_buffers_3;
 };
 
 class LocalInterconnect {
@@ -83,6 +103,7 @@ public:
     ~LocalInterconnect();
     static LocalInterconnect* New(const struct inct_config& m_inct_config);
     void CreateInterconnect(unsigned n_shader, unsigned n_mem, unsigned gpm_num);
+    void CreateBuffers();
 
     // node side functions
     void Init();
@@ -96,6 +117,7 @@ public:
 protected:
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
+    unsigned connect_buffer_width;
     unsigned gpm_num;
     unsigned n_subnets;
     std::vector<xbar_router*> net;

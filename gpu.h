@@ -48,7 +48,6 @@ public:
         g_icnt_config.arbiter_algo = NAIVE_RR;
         MCM_inct = new MCM_icnt(g_icnt_config, stoi(m_gpu_configs.m_gpu_config["sm_num"]), stoi(m_gpu_configs
         .m_gpu_config["mem_num"]), stoi(m_gpu_configs.m_gpu_config["gpm_num"]), m_gpu_configs.crossbar_config); //初始化
-
     }
 
 
