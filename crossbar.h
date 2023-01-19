@@ -148,7 +148,9 @@ public:
             m_icnts[i] = LocalInterconnect::New(m_inct_config);
             m_icnts[i]->CreateInterconnect(n_shader, n_mem, i, gpm_num);
         }
-        m_icnt_latency_queues.resize(2 * gpm_num);
+        m_icnt_latency_queues.resize(2);
+        m_icnt_latency_queues[0].resize(gpm_num);
+        m_icnt_latency_queues[1].resize(gpm_num);
         for (int i = 0; i < gpm_num; i++)
         {
             m_icnt_latency_queues[i][0] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);

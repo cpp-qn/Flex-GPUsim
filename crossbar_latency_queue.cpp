@@ -21,14 +21,17 @@ void crossbar_latency_queue::crossbar_latency_queue_cycle(std::vector<std::queue
             //修改为
             if (mf) { //non-void insert //增加判断情况
                 next_in_buffers[next_node_in].push(*mf);
+                delete(mf);
+                crossbar_latency_queues[cnt_in][0] = nullptr; //最后弹出
+
                 next_node_in = (++next_node_in) % (n_mem + n_shader);
             } //处理有很多种
             else
             {
+                //如果是空, 就不用处理了
                 //node不变
+                //下次还是该它接收
             }
-            delete(crossbar_latency_queues[cnt_in][0]);
-            crossbar_latency_queues[cnt_in][0] = nullptr; //最后弹出
             ++cnt_in; //无论如何, 这一格被消耗
         }
         else
