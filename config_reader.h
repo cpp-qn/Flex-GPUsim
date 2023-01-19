@@ -10,9 +10,9 @@ public:
     gpu_config() = default;;
     std::map<std::string, std::string> m_gpu_config = {};
     std::map<std::string, int> m_sm_pipeline_units = {};
-    std::map<std::string,int> m_compute_capability = {};
-    std::map<std::string,std::string> l1_cache_config={};
-    std::map<std::string,std::string> l2_cache_config={};
+    std::map<std::string, int> m_compute_capability = {};
+    std::map<std::string, std::string> l1_cache_config={};
+    std::map<std::string, std::string> l2_cache_config={};
     std::map<std::string, int> crossbar_config = {};
 //    std::map<std::string, std::tuple<int, std::string> > gpu_isa_latency = {};
     std::map<std::string, std::tuple<int , std::string> > gpu_isa_latency = {};
