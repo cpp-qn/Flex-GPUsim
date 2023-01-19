@@ -11,6 +11,7 @@
 #include <vector>
 #include "crossbar_latency_queue.h"
 
+class LocalInterconnect;
 
 enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1 };
 
@@ -23,16 +24,16 @@ struct inct_config {
     unsigned subnets;
     Arbiteration_type arbiter_algo;
 };
-
-struct Packet {
-    Packet(void* m_data, unsigned m_output_deviceID) {
-        data = m_data;
-        output_deviceID = m_output_deviceID;
-    }
-    void* data;
-    unsigned output_deviceID;
-    std::queue<int> path;
-};
+//
+//struct Packet {
+//    Packet(void* m_data, unsigned m_output_deviceID) {
+//        data = m_data;
+//        output_deviceID = m_output_deviceID;
+//    }
+//    void* data;
+//    unsigned output_deviceID;
+//    std::queue<int> path;
+//};
 
 class xbar_router {
 public:
@@ -118,14 +119,25 @@ public:
     {
         return net;
     }
-    std::vector<std::vector<std::queue<Packet>>> getInbuffersList()
+    std::vector<std::vector<std::queue<Packet> > > getInbuffersList() //减少调用这些接口
     {
         return in_buffers_list;
     }
-    std::vector<std::vector<std::queue<Packet>>> getOutbuffersList()
+    std::vector<std::vector<std::queue<Packet> > > getOutbuffersList()
     {
-        return out_buffers_list;
+            return out_buffers_list;
     }
+    bool in_buffers_list_full(int buffer_rank, int node_rank, int buffer_size); //判断是否已满,是返回true
+    void in_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt);
+    void in_buffers_list_pop(int buffer_rank, int node_rank,);
+    Packet LocalInterconnect::in_buffers_list_probe(int buffer_rank, int node_rank,;
+    bool in_buffers_list_empty(int buffer_rank, int node_rank,); //判断是否为空,空则返回true
+    bool out_buffers_list_full(int buffer_rank, int node_rank,, int buffer_size);
+    void out_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt);
+    void out_buffers_list_pop(int buffer_rank, int node_rank,);
+    Packet out_buffers_list_probe(int buffer_rank, int node_rank);
+    bool out_buffers_list_empty(int buffer_rank, int node_rank,);
+
 
 protected:
     const inct_config& m_inct_config;

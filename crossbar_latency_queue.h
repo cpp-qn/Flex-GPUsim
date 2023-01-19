@@ -9,6 +9,7 @@
 #include <vector>
 #include <deque>
 #include "mem_fetch.h"
+#include "crossbar.h"
 #include "config_reader.h"
 
 class crossbar_latency_queue {
@@ -29,10 +30,11 @@ public:
         next_node_out = 0;
         next_node_in = 0;
     }
-    void crossbar_latency_queue_cycle(std::vector<std::queue<Packet> > &out_buffers, std::vector<std::queue<Packet> >
-            &next_in_buffers);
+    void crossbar_latency_queue_cycle(LocalInterconnect& out_crossbar,
+                                      LocalInterconnect& in_crossbar, int out_buffer, int
+                                      in_buffer);
 private:
-    std::vector<std::deque<Packet *> > crossbar_latency_queues;
+    std::vector<std::deque<Packet*> > crossbar_latency_queues;
     std::map<std::string, int> crossbar_configs;
     int bank;
     int latency;

@@ -5,8 +5,9 @@
 #include <queue>
 #include "crossbar_latency_queue.h"
 
-void crossbar_latency_queue::crossbar_latency_queue_cycle(std::vector<std::queue<Packet> > &out_buffers, std::vector<std::queue<Packet> >
-&next_in_buffers) { //暂且队列实现
+void crossbar_latency_queue::crossbar_latency_queue_cycle(LocalInterconnect& out_crossbar,
+                                                          LocalInterconnect& in_crossbar, int out_buffer, int
+                                                          in_buffer){ //暂且队列实现
     time++;//传参
     int cnt_out = 0;
     int cnt_in = 0;
@@ -14,13 +15,13 @@ void crossbar_latency_queue::crossbar_latency_queue_cycle(std::vector<std::queue
     int vacant_out = 0;
     while (cnt_in < bank)
     {
-        if (next_in_buffers[next_node_in].size() < buffer_size)
+        if (!in_crossbar.in_buffers_list_full(in_buffer, cnt_in, buffer_size))
         {
             vacant_in = 0; //可以进入
             auto *mf = crossbar_latency_queues[cnt_in][0];//弹出 C++队列不好使 //front -> [0]
             //修改为
             if (mf) { //non-void insert //增加判断情况
-                next_in_buffers[next_node_in].push(*mf);
+                in_crossbar.in_buffers_list_push(in_buffer, next_node_in, *mf);
                 delete(mf);
                 crossbar_latency_queues[cnt_in][0] = nullptr; //最后弹出
 
@@ -55,15 +56,15 @@ void crossbar_latency_queue::crossbar_latency_queue_cycle(std::vector<std::queue
     }
     while (cnt_out < bank)
     {
-        if (!out_buffers[next_node_out].empty())
+        if (!out_crossbar.in_buffers_list_empty(out_buffer, next_node_out))
         {
             vacant_out = 0;
-            auto *mf = new Packet(out_buffers[next_node_out].front());
+            auto *mf = new Packet(out_crossbar.out_buffers_list_probe(out_buffer, next_node_out));
             if (crossbar_latency_queues[cnt_out][latency - 1] == nullptr) //如果是空
             {
                 printf("time is %d arrived %d %d\n", time, *(int *) (mf->data), mf->output_deviceID);
                 crossbar_latency_queues[cnt_out][latency - 1] = mf;
-                out_buffers[next_node_out].pop();
+                out_crossbar.out_buffers_list_pop(out_buffer, next_node_out); //先probe
 
                 next_node_out = (++next_node_out) % (n_shader + n_mem);
             }

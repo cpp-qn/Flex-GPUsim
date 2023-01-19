@@ -5,6 +5,7 @@
 #ifndef FLEX_GPUSIM_MEM_FETCH_H
 #define FLEX_GPUSIM_MEM_FETCH_H
 #define SECTOR_SIZE  32
+#include <queue>
 typedef unsigned long long new_addr_type;
 enum mem_fetch_space {
     GLOBAL = 0,
@@ -106,5 +107,6 @@ struct Packet { //打包
     }
     void* data;
     unsigned output_deviceID;
+    std::queue<int> path;
 }; //外置
 #endif //FLEX_GPUSIM_MEM_FETCH_H

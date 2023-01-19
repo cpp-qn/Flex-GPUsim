@@ -379,6 +379,52 @@ bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const {
 }
 
 
+bool LocalInterconnect::in_buffers_list_full(int buffer_rank, int node_rank, int buffer_size) //判断是否已满,是返回true
+{
+    return in_buffers_list[buffer_rank][node_rank].size() >= buffer_size;
+}
+void LocalInterconnect::in_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt)
+{
+    in_buffers_list[buffer_rank][node_rank].push(cnt);
+}
+void LocalInterconnect::in_buffers_list_pop(int buffer_rank, int node_rank)
+{
+    return in_buffers_list[buffer_rank][node_rank].pop();
+}
+
+Packet LocalInterconnect::in_buffers_list_probe(int buffer_rank, int node_rank)
+{
+    return in_buffers_list[buffer_rank][node_rank].front();
+}
+
+bool LocalInterconnect::in_buffers_list_empty(int buffer_rank, int node_rank) //判断是否为空,空则返回true
+{
+    return in_buffers_list[buffer_rank][node_rank].empty();
+}
+
+bool LocalInterconnect::out_buffers_list_full(int buffer_rank, int node_rank, int buffer_size)
+{
+    return out_buffers_list[buffer_rank][node_rank].size() >= buffer_size;
+}
+void LocalInterconnect::out_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt)
+{
+    out_buffers_list[buffer_rank][node_rank].push(cnt);
+}
+void LocalInterconnect::out_buffers_list_pop(int buffer_rank, int node_rank)
+{
+    return out_buffers_list[buffer_rank][node_rank].pop();
+}
+Packet LocalInterconnect::out_buffers_list_probe(int buffer_rank, int node_rank)
+{
+    return out_buffers_list[buffer_rank][node_rank].front();
+}
+bool LocalInterconnect::out_buffers_list_empty(int buffer_rank, int node_rank)
+{
+    return out_buffers_list[buffer_rank][node_rank].empty();
+}
+
+
+
 void MCM_icnt::Push(unsigned int input_deviceID, unsigned int output_deviceID, void *data, unsigned int size) {
     //unsigned subnet;
     unsigned gpm_rank;
@@ -413,14 +459,11 @@ bool MCM_icnt::HasBuffer(unsigned int deviceID, unsigned int size) const {
 void MCM_icnt::icnt_connect_cycle() {
     for (int i = 0; i < gpm_num; i++)
     {
-        m_icnt_latency_queues[0][i]->crossbar_latency_queue_cycle(m_icnts[i]->getOutbuffersList()[3], m_icnts[(i + 1)
-        % gpm_num]->getInbuffersList()[2]);
+        m_icnt_latency_queues[0][i]->crossbar_latency_queue_cycle(m_icnts[i], m_icnts[(i + 1) % gpm_num], 3, 2);
+        m_icnt_latency_queues[1][i]->crossbar_latency_queue_cycle(m_icnts[(i + 1) % gpm_num], m_icnts[i], 2, 3); //in
+        // out 互换,位置互换
         //0表示顺时针方向,
         // 1表示逆时针方向
-        m_icnt_latency_queues[1][i]->crossbar_latency_queue_cycle(m_icnts[(i + 1)
-                                                                          % gpm_num]->getOutbuffersList()[2], //GPM同,
-                                                                  // 位置互换
-                                                                  m_icnts[i]->getInbuffersList()[3]);
     }
 }
 
