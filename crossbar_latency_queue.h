@@ -14,7 +14,7 @@
 class crossbar_latency_queue {
 public:
     crossbar_latency_queue(std::map<std::string, int> & crossbar_config, int n_shader, int n_mem) : n_shader
-    (n_shader), n_mem(n_shader)//传入对应的元素
+    (n_shader), n_mem(n_mem)//传入对应的元素
     {
         crossbar_configs = crossbar_config;//读入数据
         bank = crossbar_configs["bank"];
