@@ -350,9 +350,16 @@ void l1_data_cache::m_miss_queue_cycle() {
     mem_fetch* mf_next = m_miss_queue.front();
     unsigned request_size = mf_next->m_packet_size;
     unsigned output_node = mf_next->get_mem_sub_partition_id();
-    if(m_gpu->m_icnt->HasBuffer(sm_id,request_size)){
-        m_gpu->m_icnt->Push(sm_id,output_node,mf_next,request_size);
-        m_miss_queue.pop();
+    if (g_mod) {
+        if (m_gpu->MCM_inct->HasBuffer(sm_id, request_size)) {
+            m_gpu->MCM_inct->Push(sm_id, output_node, mf_next, request_size);
+            m_miss_queue.pop();
+        }
+    } else {
+        if (m_gpu->m_icnt->HasBuffer(sm_id, request_size)) {
+            m_gpu->m_icnt->Push(sm_id, output_node, mf_next, request_size);
+            m_miss_queue.pop();
+        }
     }
 }
 
@@ -372,7 +379,11 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
     for (; it != l2_to_sm.end();) {
         it->second -= 1;
         if(it->second<=0){
-            m_gpu->m_icnt->Push(m_device_id,it->first->m_sm_id,it->first,it->first->m_packet_size);
+            if (g_mod) {
+                m_gpu->MCM_inct->Push(m_device_id, it->first->m_sm_id, it->first, it->first->m_packet_size);
+            } else {
+                m_gpu->m_icnt->Push(m_device_id, it->first->m_sm_id, it->first, it->first->m_packet_size);
+            }
             if(it->first->m_status != L2_HIT){
                 new_addr_type mshr_address = it->first->m_sector_address;
                 while (m_mshrs->probe(mshr_address)){
@@ -387,8 +398,13 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
         }
     }
 
-
-    auto *mf = (mem_fetch *)m_gpu->m_icnt->Pop(m_device_id);
+    mem_fetch *mf;
+    if (g_mod) {
+        mf = (mem_fetch *) m_gpu->MCM_inct->Pop(m_device_id);
+    } else {
+        mf = (mem_fetch *) m_gpu->m_icnt->
+                Pop(m_device_id);
+    }
     if(mf){
         m_l1_to_l2.push(mf);
         l2_data_cache::g_l2_list[m_device_id-68]++;

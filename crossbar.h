@@ -156,7 +156,7 @@ public:
             & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {
         n_subnets = m_inct_config.subnets;
         m_icnts.resize(gpm_num);
-        for (int i = 0; i < gpm_num; i++) {
+        for (int i = 0; i < gpm_num; i++) { //初始化
             m_icnts[i] = LocalInterconnect::New(m_inct_config);
             m_icnts[i]->CreateInterconnect(n_shader, n_mem, i, gpm_num);
         }

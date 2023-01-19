@@ -468,5 +468,9 @@ void MCM_icnt::icnt_connect_cycle() {
 }
 
 void MCM_icnt::icnt_cycle() {
-
+    for (int i = 0; i <= gpm_num; i++)
+    {
+        m_icnts[i]->Advance(); //先内部运算
+    }
+    icnt_connect_cycle();//再传输数据
 }
