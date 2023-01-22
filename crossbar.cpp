@@ -152,94 +152,30 @@ bool xbar_router::Busy() const {
     return false;
 }
 
+int xbar_router::get_dst_GPM(unsigned output_deviceID) {
+    if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
+        return 0;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
+        return 1;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
+        return 2;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
+        return 3;
+    }
+}
+
 void xbar_router::get_path(int output_deviceID, Packet &packet) {
-    if (m_gpm_id == 0) {
-        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
-            packet.path.push(1);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
-            packet.path.push(1);
-            packet.path.push(2);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
-            packet.path.push(3);
-            return;
-        }
-    }
-    else if (m_gpm_id == 1) {
-        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
-            packet.path.push(0);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
-            packet.path.push(2);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
-            packet.path.push(2);
-            packet.path.push(3);
-            return;
-        }
-    }
-    else if (m_gpm_id == 2) {
-        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
-            packet.path.push(3);
-            packet.path.push(0);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
-            packet.path.push(1);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
-            packet.path.push(3);
-            return;
-        }
-    }
-    else if (m_gpm_id == 3) {
-        if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
-            packet.path.push(0);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
-            packet.path.push(0);
-            packet.path.push(1);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
-            packet.path.push(2);
-            return;
-        }
-        if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
-            output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
-            return;
-        }
+    int dst_gpm_id = get_dst_GPM(output_deviceID);
+    int path_len = path_list[m_gpm_id][dst_gpm_id].size();
+    while (path_len--) {
+        packet.path.push(path_list[m_gpm_id][dst_gpm_id][path_len-1]);
     }
 }
 
@@ -327,8 +263,6 @@ void LocalInterconnect::CreateBuffers() {
 void LocalInterconnect::Init() {
     // empty
     // there is nothing to do
-    // and now
-
 }
 
 void LocalInterconnect::Push(unsigned input_deviceID, unsigned output_deviceID,

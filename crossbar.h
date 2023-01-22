@@ -23,15 +23,7 @@ struct inct_config {
     unsigned subnets;
     Arbiteration_type arbiter_algo;
 };
-//struct Packet {
-//    Packet(void* m_data, unsigned m_output_deviceID) {
-//        data = m_data;
-//        output_deviceID = m_output_deviceID;
-//    }
-//    void* data;
-//    unsigned output_deviceID;
-//    std::queue<int> path;
-//};
+
 class xbar_router {
 public:
     xbar_router(unsigned router_id, enum Interconnect_type m_type,
@@ -51,7 +43,7 @@ public:
     bool Busy() const;
     bool Has_Buffer_In(unsigned input_deviceID, unsigned size);
     bool Has_Buffer_Out(unsigned output_deviceID, unsigned size);
-//    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
+    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    int get_next_GPM(int dst_GPM); //2->last; 3->next;
     void get_path(int output_deviceID, Packet &packet);
 //    void init_buffers(std::vector<std::queue<Packet>>& in_buffers,
@@ -76,6 +68,12 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_1;
     std::vector<std::queue<Packet>>& _out_buffers_2;
     std::vector<std::queue<Packet>>& _out_buffers_3;
+    std::vector<std::vector<std::vector<int>>> path_list = {
+            {{}, {1}, {2,1}, {3}},
+            {{0}, {}, {2}, {3,2}},
+            {{0,3}, {1}, {}, {3}},
+            {{0}, {1,0}, {2}, {}}
+    };
     unsigned _n_shader, _n_mem, total_nodes;
     unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
     unsigned in_buffer_limit, out_buffer_limit;
