@@ -10,7 +10,7 @@
 #include <queue>
 #include <vector>
 #include "crossbar_latency_queue.h"
-
+#include "mem_fetch.h"
 
 enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1 };
 
@@ -23,17 +23,15 @@ struct inct_config {
     unsigned subnets;
     Arbiteration_type arbiter_algo;
 };
-
-struct Packet {
-    Packet(void* m_data, unsigned m_output_deviceID) {
-        data = m_data;
-        output_deviceID = m_output_deviceID;
-    }
-    void* data;
-    unsigned output_deviceID;
-    std::queue<int> path;
-};
-
+//struct Packet {
+//    Packet(void* m_data, unsigned m_output_deviceID) {
+//        data = m_data;
+//        output_deviceID = m_output_deviceID;
+//    }
+//    void* data;
+//    unsigned output_deviceID;
+//    std::queue<int> path;
+//};
 class xbar_router {
 public:
     xbar_router(unsigned router_id, enum Interconnect_type m_type,

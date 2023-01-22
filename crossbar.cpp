@@ -12,8 +12,6 @@
 #include <sstream>
 #include <utility>
 
-#include "mem_fetch.h"
-
 xbar_router::xbar_router(unsigned router_id, enum Interconnect_type m_type,
                          unsigned n_shader, unsigned n_mem,  unsigned gpm_id, unsigned gpm_num,
                          const struct inct_config& m_localinct_config,
