@@ -2,6 +2,8 @@
 // Created by 徐向荣 on 2022/6/13.
 //
 
+#include <queue>
+
 #ifndef FLEX_GPUSIM_MEM_FETCH_H
 #define FLEX_GPUSIM_MEM_FETCH_H
 #define SECTOR_SIZE  32
@@ -106,5 +108,6 @@ struct Packet { //打包
     }
     void* data;
     unsigned output_deviceID;
+    std::queue<int> path;
 }; //外置
 #endif //FLEX_GPUSIM_MEM_FETCH_H
