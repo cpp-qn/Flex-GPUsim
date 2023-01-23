@@ -30,10 +30,9 @@ public:
                 unsigned n_shader, unsigned n_mem, unsigned gpm_id, unsigned gpm_num,
                 const struct inct_config& m_localinct_config,
                 std::vector<std::queue<Packet>> &in_buffers,
-                std::vector<std::queue<Packet>> &out_buffers_0,
-                std::vector<std::queue<Packet>> &out_buffers_1,
-                std::vector<std::queue<Packet>> &out_buffers_2,
-                std::vector<std::queue<Packet>> &out_buffers_3);
+                std::vector<std::queue<Packet>> &out_buffers,
+                std::vector<std::queue<Packet>> &out_buffers_next,
+                std::vector<std::queue<Packet>> &out_buffers_last);
     ~xbar_router();
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
@@ -44,42 +43,30 @@ public:
     bool Has_Buffer_In(unsigned input_deviceID, unsigned size);
     bool Has_Buffer_Out(unsigned output_deviceID, unsigned size);
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
-//    int get_next_GPM(int dst_GPM); //2->last; 3->next;
-    void get_path(int output_deviceID, Packet &packet);
-//    void init_buffers(std::vector<std::queue<Packet>>& in_buffers,
-//                      std::vector<std::queue<Packet>>& out_buffers_0,
-//                      std::vector<std::queue<Packet>>& out_buffers_1,
-//                      std::vector<std::queue<Packet>>& out_buffers_2,
-//                      std::vector<std::queue<Packet>>& out_buffers_3);
+    void make_path(Packet &packet);
+    std::pair<int, std::vector<std::queue<Packet>>& >&
+            get_out_buffers(unsigned output_deviceID, int next_gpm_id); // todo 简化,多传了个参
+    int get_id_in_out_buffers(unsigned output_deviceID);
+
 private:
     void RR_Advance();
 
-//    struct Packet {
-//        Packet(void* m_data, unsigned m_output_deviceID) {
-//            data = m_data;
-//            output_deviceID = m_output_deviceID;
-//        }
-//        void* data;
-//        unsigned output_deviceID;
-//        std::queue<int> path;
-//    };
     std::vector<std::queue<Packet>>& _in_buffers;
-    std::vector<std::queue<Packet>>& _out_buffers_0;
-    std::vector<std::queue<Packet>>& _out_buffers_1;
-    std::vector<std::queue<Packet>>& _out_buffers_2;
-    std::vector<std::queue<Packet>>& _out_buffers_3;
+    std::vector<std::queue<Packet>>& _out_buffers;      // 0
+    std::vector<std::queue<Packet>>& _out_buffers_next; // 1
+    std::vector<std::queue<Packet>>& _out_buffers_last; // 2
     std::vector<std::vector<std::vector<int>>> path_list = {
-            {{}, {1}, {2,1}, {3}},
-            {{0}, {}, {2}, {3,2}},
-            {{0,3}, {1}, {}, {3}},
-            {{0}, {1,0}, {2}, {}}
+            {{0}, {1}, {2,1}, {3}},
+            {{0}, {1}, {2}, {3,2}},
+            {{0,3}, {1}, {2}, {3}},
+            {{0}, {1,0}, {2}, {3}}
     };
-    unsigned _n_shader, _n_mem, total_nodes;
+    unsigned _n_shader, _n_mem, total_nodes, m_new_total_nodes;
     unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
     unsigned in_buffer_limit, out_buffer_limit;
     unsigned next_node_id;       // used for RR arbit
     unsigned m_id;
-    unsigned m_gpm_id;
+    unsigned m_gpm_id, router_id;
     enum Interconnect_type router_type;
     unsigned active_in_buffers, active_out_buffers;
     Arbiteration_type arbit_type;
