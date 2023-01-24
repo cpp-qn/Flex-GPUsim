@@ -12,7 +12,7 @@
 #include "crossbar_latency_queue.h"
 #include "mem_fetch.h"
 
-enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1 };
+enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1, FORWARDNET = 2 };
 
 enum Arbiteration_type { NAIVE_RR = 0 };
 
@@ -24,7 +24,27 @@ struct inct_config {
     Arbiteration_type arbiter_algo;
 };
 
-class xbar_router {
+class router {
+public:
+
+protected:
+    unsigned _n_shader, _n_mem, total_nodes;
+    unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
+    unsigned in_buffer_limit, out_buffer_limit; // todo different out_buffer_limits ?
+    unsigned next_node_id;       // used for RR arbit
+    unsigned m_id;
+    unsigned m_gpm_id, router_id;
+    enum Interconnect_type router_type;
+    unsigned active_in_buffers, active_out_buffers;
+    Arbiteration_type arbit_type;
+
+    friend class LocalInterconnect;
+
+    unsigned new_total_nodes;
+    unsigned connect_buffer_width;
+};
+
+class xbar_router : protected router {
 public:
     xbar_router(unsigned router_id, enum Interconnect_type m_type,
                 unsigned n_shader, unsigned n_mem, unsigned gpm_id, unsigned gpm_num,
@@ -41,12 +61,12 @@ public:
 
     bool Busy() const;
     bool Has_Buffer_In(unsigned input_deviceID, unsigned size);
-    bool Has_Buffer_Out(unsigned output_deviceID, unsigned size);
+    bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
     void make_path(Packet &packet);
     std::pair<int, std::vector<std::queue<Packet>>& >&
             get_out_buffers(unsigned output_deviceID, int next_gpm_id); // todo 简化,多传了个参
-    int get_id_in_out_buffers(unsigned output_deviceID);
+    int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
     void RR_Advance();
@@ -61,24 +81,58 @@ private:
             {{0,3}, {1}, {2}, {3}},
             {{0}, {1,0}, {2}, {3}}
     };
-    unsigned _n_shader, _n_mem, total_nodes, m_new_total_nodes;
-    unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
-    unsigned in_buffer_limit, out_buffer_limit;
-    unsigned next_node_id;       // used for RR arbit
-    unsigned m_id;
-    unsigned m_gpm_id, router_id;
-    enum Interconnect_type router_type;
-    unsigned active_in_buffers, active_out_buffers;
-    Arbiteration_type arbit_type;
 
-    friend class LocalInterconnect;
+//protected:
+//    unsigned _n_shader, _n_mem, total_nodes;
+//    unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
+//    unsigned in_buffer_limit, out_buffer_limit; // todo different out_buffer_limits ?
+//    unsigned next_node_id;       // used for RR arbit
+//    unsigned m_id;
+//    unsigned m_gpm_id, router_id;
+//    enum Interconnect_type router_type;
+//    unsigned active_in_buffers, active_out_buffers;
+//    Arbiteration_type arbit_type;
+//
+//    friend class LocalInterconnect;
+//
+//    unsigned new_total_nodes;
+//    unsigned connect_buffer_width;
+};
 
-    unsigned new_total_nodes;
-    unsigned connect_buffer_width;
-    unsigned active_in_buffers_0, active_out_buffers_0;
-    unsigned active_in_buffers_1, active_out_buffers_1;
-    unsigned active_in_buffers_2, active_out_buffers_2;
-    unsigned active_in_buffers_3, active_out_buffers_3;
+class xbar_bybass_router : protected router {
+public:
+    xbar_bybass_router(unsigned router_id, enum Interconnect_type m_type,
+                unsigned n_shader, unsigned n_mem, unsigned gpm_id, unsigned gpm_num,
+                const struct inct_config& m_localinct_config,
+                std::vector<std::queue<Packet>> &in_buffers,
+                std::vector<std::queue<Packet>> &out_buffers_to_sm,
+                std::vector<std::queue<Packet>> &out_buffers_to_l2,
+                std::vector<std::queue<Packet>> &out_buffers_bybass);
+
+    ~xbar_bybass_router();
+    friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
+              unsigned int size);
+//    void* Pop(unsigned ouput_deviceID);
+    void Advance();
+
+//    bool Busy() const;
+    friend bool xbar_router::Has_Buffer_In(unsigned input_deviceID, unsigned size);
+    bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
+//    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
+//    void make_path(Packet &packet);
+    std::pair<int, std::vector<std::queue<Packet>>& >&
+    get_out_buffers(unsigned output_deviceID, int next_gpm_id); // todo 简化,多传了个参
+    int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
+
+private:
+    void RR_Forward_Advance();
+
+    friend class xbar_router;
+
+    std::vector<std::queue<Packet>>& _in_buffers;
+    std::vector<std::queue<Packet>>& _out_buffers_to_sm;  // 0
+    std::vector<std::queue<Packet>>& _out_buffers_to_l2;  // 1
+    std::vector<std::queue<Packet>>& _out_buffers_bybass; // 2
 };
 
 class LocalInterconnect {
@@ -117,6 +171,7 @@ protected:
     unsigned gpm_id, gpm_num;
     unsigned n_subnets;
     std::vector<xbar_router*> net;
+    std::vector<xbar_router*> bypass_net;
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
 };
