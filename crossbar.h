@@ -64,8 +64,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
     void make_path(Packet &packet);
-    std::pair<int, std::vector<std::queue<Packet>>& >&
-            get_out_buffers(unsigned output_deviceID, int next_gpm_id);
+    int get_out_buffers(unsigned output_deviceID, int next_gpm_id, std::vector<std::queue<Packet>>* buffers);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
@@ -120,8 +119,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
 //    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    void make_path(Packet &packet);
-    std::pair<int, std::vector<std::queue<Packet>>& >& //全部都是引用
-        get_out_buffers(unsigned output_deviceID, int next_gpm_id);
+    int get_out_buffers(unsigned output_deviceID, int next_gpm_id, std::vector<std::queue<Packet>>* buffers);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
@@ -155,14 +153,24 @@ public:
     {
         return net;
     }
-    std::vector<std::vector<std::queue<Packet>>> getInbuffersList()
+    std::vector<std::vector<std::queue<Packet> > > getInbuffersList() //减少调用这些接口
     {
         return in_buffers_list;
     }
-    std::vector<std::vector<std::queue<Packet>>> getOutbuffersList()
+    std::vector<std::vector<std::queue<Packet> > > getOutbuffersList()
     {
         return out_buffers_list;
     }
+    bool in_buffers_list_full(int buffer_rank, int node_rank, int buffer_size); //判断是否已满,是返回true
+    void in_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt);
+    void in_buffers_list_pop(int buffer_rank, int node_rank);
+    Packet in_buffers_list_probe(int buffer_rank, int node_rank);
+    bool in_buffers_list_empty(int buffer_rank, int node_rank); //判断是否为空,空则返回true
+    bool out_buffers_list_full(int buffer_rank, int node_rank, int buffer_size);
+    void out_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt);
+    void out_buffers_list_pop(int buffer_rank, int node_rank);
+    Packet out_buffers_list_probe(int buffer_rank, int node_rank);
+    bool out_buffers_list_empty(int buffer_rank, int node_rank);
 
 protected:
     const inct_config& m_inct_config;

@@ -351,8 +351,8 @@ void l1_data_cache::m_miss_queue_cycle() {
     unsigned request_size = mf_next->m_packet_size;
     unsigned output_node = mf_next->get_mem_sub_partition_id();
     if (g_mod) {
-        if (m_gpu->MCM_inct->HasBuffer(sm_id, request_size)) {
-            m_gpu->MCM_inct->Push(sm_id, output_node, mf_next, request_size);
+        if (m_gpu->MCM_icnt->HasBuffer(sm_id, request_size)) {
+            m_gpu->MCM_icnt->Push(sm_id, output_node, mf_next, request_size);
             m_miss_queue.pop();
         }
     } else {
@@ -380,7 +380,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
         it->second -= 1;
         if(it->second<=0){
             if (g_mod) {
-                m_gpu->MCM_inct->Push(m_device_id, it->first->m_sm_id, it->first, it->first->m_packet_size);
+                m_gpu->MCM_icnt->Push(m_device_id, it->first->m_sm_id, it->first, it->first->m_packet_size);
             } else {
                 m_gpu->m_icnt->Push(m_device_id, it->first->m_sm_id, it->first, it->first->m_packet_size);
             }
@@ -400,7 +400,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
 
     mem_fetch *mf;
     if (g_mod) {
-        mf = (mem_fetch *) m_gpu->MCM_inct->Pop(m_device_id);
+        mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_device_id);
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->
                 Pop(m_device_id);

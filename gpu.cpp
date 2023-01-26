@@ -29,11 +29,9 @@ void gpu::gpu_cycle() {
             m_memory_partition->memory_partition_cycle(gpu_sim_cycles);
         }
         if (g_mod) {
-            MCM_inct->icnt_cycle(); //icnt cycle
-        } else
-        {
-            m_icnt->Advance();
+            MCM_icnt->icnt_cycle();
         }
+        else m_icnt->Advance(); //icnt cycle
         if (g_mod) {
             for (int i = 0; i < GPM_NUM; i++) {
                 for (auto &sm: g_sm[i]) {
@@ -165,9 +163,11 @@ void streaming_multiprocessor::sm_cycle() {
     }
     m_queue_sm_to_l1_busy.reset();
 
+//    auto *mf = (g_mod) ? (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id) :
+//            (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     mem_fetch *mf;
     if (g_mod) {
-        mf = (mem_fetch *) m_gpu->MCM_inct->Pop(m_sm_id);
+        mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     }

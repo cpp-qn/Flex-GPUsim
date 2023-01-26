@@ -118,11 +118,10 @@ void xbar_router::RR_Advance() {
 //            unsigned _packet_out_id = get_dst_GPM(_packet.output_deviceID);
             if (_packet.path.empty()) {}; //todo something? not good to put the defines(but)here
             //
-            std::pair<int, std::vector<std::queue<Packet>>& >&
-                    out_id_and_buffers = get_out_buffers(_packet.output_deviceID, _packet.path.front());
-
-            int out_buffers_num = out_id_and_buffers.first;
-            std::vector<std::queue<Packet>>& out_buffers = out_id_and_buffers.second;
+            int out_buffers_num = 0;
+            std::vector<std::queue<Packet>>* out_buffers = NULL;
+            out_buffers_num = get_out_buffers(_packet.output_deviceID,
+                                              _packet.path.front(), out_buffers);
             _packet.path.pop();
             //
             int id_in_out_buffers =
@@ -130,7 +129,7 @@ void xbar_router::RR_Advance() {
             //
             if (Has_Buffer_Out(out_buffers_num, _packet.output_deviceID, 1)) {
                 if (!issued_list[out_buffers_num][id_in_out_buffers]) {
-                    out_buffers[_packet.output_deviceID].push(_packet);
+                    (*out_buffers)[_packet.output_deviceID].push(_packet);
                     _in_buffers[node_id].pop();
                     issued_list[out_buffers_num][_packet.output_deviceID] = true;
                     reqs++;
@@ -179,21 +178,21 @@ void xbar_router::make_path(Packet &packet) {
     }
 }
 
-std::pair<int, std::vector<std::queue<Packet>>& >&
-        xbar_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
+int xbar_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id,
+                                  std::vector<std::queue<Packet>>* buffers) {
 
-    int _next_gpm_id = get_dst_GPM(output_deviceID);
+//    int _next_gpm_id = get_dst_GPM(output_deviceID);
     if (_gpm_id == next_gpm_id) {
-        std::pair<int, std::vector<std::queue<Packet>>& > res(0, _out_buffers);
-        return res;
+        buffers = &_out_buffers;
+        return 0;
     }
     else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) {
-        std::pair<int, std::vector<std::queue<Packet>>& > res(1, _out_buffers_next);
-        return res;
+        buffers = &_out_buffers_next;
+        return 1;
     }
     else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 3 && next_gpm_id == 0) {
-        std::pair<int, std::vector<std::queue<Packet>>& > res(2, _out_buffers_last);
-        return res;
+        buffers = &_out_buffers_last;
+        return 2;
     }
 }
 
@@ -269,11 +268,10 @@ void xbar_bypass_router::RR_Forward_Advance() {
             Packet _packet = _in_buffers[node_id].front();
             if (_packet.path.empty()) {}; //todo something? not good to put the defines(but)here
             //
-            std::pair<int, std::vector<std::queue<Packet>>& >&
-                    out_id_and_buffers = get_out_buffers(_packet.output_deviceID, _packet.path.front());
-
-            int out_buffers_num = out_id_and_buffers.first;
-            std::vector<std::queue<Packet>>& out_buffers = out_id_and_buffers.second;
+            int out_buffers_num = 0;
+            std::vector<std::queue<Packet>>* out_buffers = NULL;
+            out_buffers_num = get_out_buffers(_packet.output_deviceID,
+                                              _packet.path.front(), out_buffers);
             _packet.path.pop();
             //
             int id_in_out_buffers =
@@ -281,7 +279,7 @@ void xbar_bypass_router::RR_Forward_Advance() {
             //
             if (Has_Buffer_Out(out_buffers_num, _packet.output_deviceID, 1)) {
                 if (!issued_list[out_buffers_num][id_in_out_buffers]) {
-                    out_buffers[_packet.output_deviceID].push(_packet);
+                    (*out_buffers)[_packet.output_deviceID].push(_packet);
                     _in_buffers[node_id].pop();
                     issued_list[out_buffers_num][_packet.output_deviceID] = true;
                     reqs++;
@@ -295,22 +293,20 @@ void xbar_bypass_router::RR_Forward_Advance() {
     next_node_id = (++next_node_id % connect_buffer_width);
 }
 
-std::pair<int, std::vector<std::queue<Packet>>& >&
-xbar_bypass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
+int xbar_bypass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id,
+                                 std::vector<std::queue<Packet>>* buffers) {
 
     if (_gpm_id == next_gpm_id) {
-        if (output_deviceID < _n_shader) {
-            std::pair<int, std::vector<std::queue<Packet>>& > res(0, _out_buffers_to_sm);
-            return res;
-        }
-        else {
-            std::pair<int, std::vector<std::queue<Packet>>& > res(1, _out_buffers_to_l2);
-            return res;
-        }
+        buffers = &_out_buffers_to_sm;
+        return 0;
     }
-    else {
-        std::pair<int, std::vector<std::queue<Packet>>& > res(2, _out_buffers_bybass);
-        return res;
+    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) {
+        buffers = &_out_buffers_to_l2;
+        return 1;
+    }
+    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 3 && next_gpm_id == 0) {
+        buffers = &_out_buffers_bybass;
+        return 2;
     }
 }
 
@@ -472,6 +468,49 @@ bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const {
     return has_buffer;
 }
 
+bool LocalInterconnect::in_buffers_list_full(int buffer_rank, int node_rank, int buffer_size) //判断是否已满,是返回true
+{
+    return in_buffers_list[buffer_rank][node_rank].size() >= buffer_size;
+}
+void LocalInterconnect::in_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt)
+{
+    in_buffers_list[buffer_rank][node_rank].push(cnt);
+}
+void LocalInterconnect::in_buffers_list_pop(int buffer_rank, int node_rank)
+{
+    return in_buffers_list[buffer_rank][node_rank].pop();
+}
+
+Packet LocalInterconnect::in_buffers_list_probe(int buffer_rank, int node_rank)
+{
+    return in_buffers_list[buffer_rank][node_rank].front();
+}
+
+bool LocalInterconnect::in_buffers_list_empty(int buffer_rank, int node_rank) //判断是否为空,空则返回true
+{
+    return in_buffers_list[buffer_rank][node_rank].empty();
+}
+
+bool LocalInterconnect::out_buffers_list_full(int buffer_rank, int node_rank, int buffer_size)
+{
+    return out_buffers_list[buffer_rank][node_rank].size() >= buffer_size;
+}
+void LocalInterconnect::out_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt)
+{
+    out_buffers_list[buffer_rank][node_rank].push(cnt);
+}
+void LocalInterconnect::out_buffers_list_pop(int buffer_rank, int node_rank)
+{
+    return out_buffers_list[buffer_rank][node_rank].pop();
+}
+Packet LocalInterconnect::out_buffers_list_probe(int buffer_rank, int node_rank)
+{
+    return out_buffers_list[buffer_rank][node_rank].front();
+}
+bool LocalInterconnect::out_buffers_list_empty(int buffer_rank, int node_rank)
+{
+    return out_buffers_list[buffer_rank][node_rank].empty();
+}
 
 void MCM_icnt::Push(unsigned int input_deviceID, unsigned int output_deviceID, void *data, unsigned int size) {
     //unsigned subnet;

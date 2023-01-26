@@ -4,8 +4,8 @@
 
 #ifndef FLEX_GPUSIM_GPU_H
 #define FLEX_GPUSIM_GPU_H
-#define GPM_NUM 1
-#define g_mod 0
+#define GPM_NUM 4
+#define g_mod 1
 
 #include <utility>
 #include <vector>
@@ -52,7 +52,7 @@ public:
         g_icnt_config.out_buffer_limit = 512;
         g_icnt_config.subnets = 2;
         g_icnt_config.arbiter_algo = NAIVE_RR;
-        MCM_inct = new MCM_icnt(g_icnt_config, stoi(m_gpu_configs.m_gpu_config["sm_num"]), stoi(m_gpu_configs
+        MCM_icnt = new class MCM_icnt(g_icnt_config, stoi(m_gpu_configs.m_gpu_config["sm_num"]), stoi(m_gpu_configs
         .m_gpu_config["mem_num"]), stoi(m_gpu_configs.m_gpu_config["gpm_num"]), m_gpu_configs.crossbar_config); //初始化
     }
 
@@ -72,7 +72,7 @@ public:
     gpu_config m_gpu_configs;
     struct inct_config g_icnt_config;
     LocalInterconnect* m_icnt;
-    MCM_icnt* MCM_inct;
+    MCM_icnt* MCM_icnt;
 
     std::string active_benchmark;
     trace_reader* traceReader;
