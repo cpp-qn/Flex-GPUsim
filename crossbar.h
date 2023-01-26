@@ -29,11 +29,11 @@ public:
 
 protected:
     unsigned _n_shader, _n_mem, total_nodes;
-    unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
+    unsigned _gpm_num, gpm_n_shader, gpm_n_mem;
     unsigned in_buffer_limit, out_buffer_limit; // todo different out_buffer_limits ?
     unsigned next_node_id;       // used for RR arbit
     unsigned m_id;
-    unsigned m_gpm_id, router_id;
+    unsigned _gpm_id, router_id;
     enum Interconnect_type router_type;
     unsigned active_in_buffers, active_out_buffers;
     Arbiteration_type arbit_type;
@@ -167,6 +167,7 @@ public:
 protected:
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
+    unsigned gpm_n_shader, gpm_n_mem;
     unsigned connect_buffer_width;
     unsigned gpm_id, gpm_num;
     unsigned n_subnets;
@@ -202,12 +203,10 @@ public:
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
 //    bool Busy() const; //这个不道有啥用先不管
 
-
-    // 这部分张翼翔同志负责（暂定）
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
     void* Pop(unsigned output_deviceID); //开始修改
-
+    int get_gpm_num (unsigned output_deviceID) const;
 protected:
     std::vector<LocalInterconnect*> m_icnts;
     std::vector<std::vector<crossbar_latency_queue*>> m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推

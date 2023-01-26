@@ -26,10 +26,10 @@ xbar_router::xbar_router(unsigned router_id, enum Interconnect_type m_type,
     _n_mem = n_mem;
     _n_shader = n_shader;
     total_nodes = n_shader + n_mem;
-    m_gpm_num = gpm_num;
-    m_gpm_id = gpm_id;
-    gpm_n_shader = _n_shader / m_gpm_num;
-    gpm_n_mem = _n_mem / m_gpm_num;
+    _gpm_num = gpm_num;
+    _gpm_id = gpm_id;
+    gpm_n_shader = _n_shader / _gpm_num;
+    gpm_n_mem = _n_mem / _gpm_num;
     new_total_nodes = gpm_n_shader * gpm_n_mem;
     in_buffer_limit = m_localinct_config.in_buffer_limit;
     out_buffer_limit = m_localinct_config.out_buffer_limit;
@@ -152,30 +152,30 @@ bool xbar_router::Busy() const {
     return false;
 }
 
-//int xbar_router::get_dst_GPM(unsigned output_deviceID) {
-//    if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
-//        output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
-//        return 0;
-//    }
-//    if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
-//        output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
-//        return 1;
-//    }
-//    if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
-//        output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
-//        return 2;
-//    }
-//    if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
-//        output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
-//        return 3;
-//    }
-//}
+int xbar_router::get_dst_GPM(unsigned output_deviceID) {
+    if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*0+0 && output_deviceID < _n_shader+gpm_n_mem*0+gpm_n_mem) {
+        return 0;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*1+0 && output_deviceID < _n_shader+gpm_n_mem*1+gpm_n_mem) {
+        return 1;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*2+0 && output_deviceID < _n_shader+gpm_n_mem*2+gpm_n_mem) {
+        return 2;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
+        output_deviceID >= _n_shader+gpm_n_mem*3+0 && output_deviceID < _n_shader+gpm_n_mem*3+gpm_n_mem) {
+        return 3;
+    }
+}
 
 void xbar_router::make_path(Packet &packet) {
     int dst_gpm_id = get_dst_GPM(packet.output_deviceID);
-    int path_len = path_list[m_gpm_id][dst_gpm_id].size();
+    int path_len = path_list[_gpm_id][dst_gpm_id].size();
     while (path_len--) {
-        packet.path.push(path_list[m_gpm_id][dst_gpm_id][path_len-1]);
+        packet.path.push(path_list[_gpm_id][dst_gpm_id][path_len-1]);
     }
 }
 
@@ -183,15 +183,15 @@ std::pair<int, std::vector<std::queue<Packet>>& >&
         xbar_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
 
     int _next_gpm_id = get_dst_GPM(output_deviceID);
-    if (m_gpm_id == next_gpm_id) {
+    if (_gpm_id == next_gpm_id) {
         std::pair<int, std::vector<std::queue<Packet>>& > res(0, _out_buffers);
         return res;
     }
-    else if (m_gpm_id - next_gpm_id == 1 || m_gpm_id == 0 && next_gpm_id == 3) {
+    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) {
         std::pair<int, std::vector<std::queue<Packet>>& > res(1, _out_buffers_next);
         return res;
     }
-    else if (m_gpm_id - next_gpm_id == 1 || m_gpm_id == 3 && next_gpm_id == 0) {
+    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 3 && next_gpm_id == 0) {
         std::pair<int, std::vector<std::queue<Packet>>& > res(2, _out_buffers_last);
         return res;
     }
@@ -235,10 +235,10 @@ xbar_bypass_router::xbar_bypass_router(unsigned router_id, enum Interconnect_typ
     _n_mem = n_mem;
     _n_shader = n_shader;
     total_nodes = n_shader + n_mem;
-    m_gpm_num = gpm_num;
-    m_gpm_id = gpm_id;
-    gpm_n_shader = _n_shader / m_gpm_num;
-    gpm_n_mem = _n_mem / m_gpm_num;
+    _gpm_num = gpm_num;
+    _gpm_id = gpm_id;
+    gpm_n_shader = _n_shader / _gpm_num;
+    gpm_n_mem = _n_mem / _gpm_num;
     new_total_nodes = gpm_n_shader + gpm_n_mem;
     in_buffer_limit = m_localinct_config.in_buffer_limit;
     out_buffer_limit = m_localinct_config.out_buffer_limit;
@@ -298,7 +298,7 @@ void xbar_bypass_router::RR_Forward_Advance() {
 std::pair<int, std::vector<std::queue<Packet>>& >&
 xbar_bypass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
 
-    if (m_gpm_id == next_gpm_id) {
+    if (_gpm_id == next_gpm_id) {
         if (output_deviceID < _n_shader) {
             std::pair<int, std::vector<std::queue<Packet>>& > res(0, _out_buffers_to_sm);
             return res;
@@ -362,6 +362,8 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     n_mem = m_n_mem;
     gpm_num = m_gpm_num;
     gpm_id = m_gpm_id;
+    gpm_n_shader = m_n_shader / m_gpm_num;
+    gpm_n_mem = m_n_mem / m_gpm_num;
     CreateBuffers();
     net.resize(n_subnets);
     net[0] = new xbar_router(0, static_cast<Interconnect_type>(0), m_n_shader,
@@ -457,12 +459,12 @@ bool LocalInterconnect::Busy() const { // todo 这个有没有用 ? 要是没用
     return false;
 }
 
-bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const { // todo 这个没太懂干啥用的
+bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const {
     bool has_buffer = false;
     if ((n_subnets > 1) && deviceID >= n_shader)  // deviceID is memory node
-        has_buffer = net[REPLY_NET]->Has_Buffer_In(deviceID, 1);
+        has_buffer = net[REPLY_NET]->Has_Buffer_In((deviceID-n_shader) % gpm_n_mem, 1);
     else
-        has_buffer = net[REQ_NET]->Has_Buffer_In(deviceID, 1);
+        has_buffer = net[REQ_NET]->Has_Buffer_In(deviceID % gpm_n_shader, 1);
     return has_buffer;
 }
 
@@ -495,7 +497,29 @@ void* MCM_icnt::Pop(unsigned int output_deviceID) {
 }
 
 bool MCM_icnt::HasBuffer(unsigned int deviceID, unsigned int size) const {
-    return false;
+    return m_icnts[get_gpm_num(deviceID)]->HasBuffer(deviceID, size);
+//    return false;
+}
+
+int MCM_icnt::get_gpm_num (unsigned int output_deviceID) const {
+    int gpm_n_shader = (gpm_n_shader / gpm_num);
+    int gpm_n_mem = (gpm_n_mem / gpm_num);
+    if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
+        output_deviceID >= n_shader+gpm_n_mem*0+0 && output_deviceID < n_shader+gpm_n_mem*0+gpm_n_mem) {
+        return 0;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
+        output_deviceID >= n_shader+gpm_n_mem*1+0 && output_deviceID < n_shader+gpm_n_mem*1+gpm_n_mem) {
+        return 1;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
+        output_deviceID >= n_shader+gpm_n_mem*2+0 && output_deviceID < n_shader+gpm_n_mem*2+gpm_n_mem) {
+        return 2;
+    }
+    if (output_deviceID >= 0+gpm_n_shader*3 && output_deviceID < gpm_n_shader*3+gpm_n_shader ||
+        output_deviceID >= n_shader+gpm_n_mem*3+0 && output_deviceID < n_shader+gpm_n_mem*3+gpm_n_mem) {
+        return 3;
+    }
 }
 
 void MCM_icnt::icnt_connect_cycle() {
@@ -513,5 +537,8 @@ void MCM_icnt::icnt_connect_cycle() {
 }
 
 void MCM_icnt::icnt_cycle() {
-
+    for (int i = 0; i < gpm_num; i++) {
+        m_icnts[i]->Advance();
+    }
+    icnt_connect_cycle();
 }
