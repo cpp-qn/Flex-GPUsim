@@ -44,7 +44,7 @@ protected:
     unsigned connect_buffer_width;
 };
 
-class xbar_router : protected router {
+class xbar_router : protected router { //公有继承或者保护类继承
 public:
     xbar_router(unsigned router_id, enum Interconnect_type m_type,
                 unsigned n_shader, unsigned n_mem, unsigned gpm_id, unsigned gpm_num,
@@ -69,7 +69,7 @@ public:
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
-    void RR_Advance();
+    void RR_Advance(); //这个是核心
 
     std::vector<std::queue<Packet>>& _in_buffers;
     std::vector<std::queue<Packet>>& _out_buffers;      // 0
@@ -78,7 +78,7 @@ private:
     std::vector<std::vector<std::vector<int>>> path_list = {
             {{0}, {1}, {2,1}, {3}},
             {{0}, {1}, {2}, {3,2}},
-            {{0,3}, {1}, {2}, {3}},
+            {{0,3}, {1}, {2}, {3}}, //2 -> 0 , 2 -> 1, 2 -> 2, 2 -> 3
             {{0}, {1,0}, {2}, {3}}
     };
 
@@ -109,7 +109,7 @@ public:
                 std::vector<std::queue<Packet>> &out_buffers_to_l2,
                 std::vector<std::queue<Packet>> &out_buffers_bybass);
 
-    ~xbar_bypass_router();
+    ~xbar_bypass_router() = default;//默认
     friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
 //    void* Pop(unsigned ouput_deviceID);
@@ -120,7 +120,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
 //    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    void make_path(Packet &packet);
-    std::pair<int, std::vector<std::queue<Packet>>& >&
+    std::pair<int, std::vector<std::queue<Packet>>& >& //全部都是引用
         get_out_buffers(unsigned output_deviceID, int next_gpm_id);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
@@ -133,7 +133,7 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_to_sm;  // 0
     std::vector<std::queue<Packet>>& _out_buffers_to_l2;  // 1
     std::vector<std::queue<Packet>>& _out_buffers_bybass; // 2
-};
+}; //一个是内部转发，一个是块间转发
 
 class LocalInterconnect {
 public:
@@ -177,7 +177,7 @@ protected:
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
 };
 
-class MCM_icnt {
+class MCM_icnt { //初始化函数
 public:
     MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string, int>
             & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {

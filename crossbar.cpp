@@ -78,7 +78,7 @@ bool xbar_router::Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, 
         return (_out_buffers_next[output_deviceID].size() + size <= out_buffer_limit);
     }
     else if (out_buffers_num == 2) {
-        return (_out_buffers_last[output_deviceID].size() + size <= out_buffer_limit);
+        return (_out_buffers_last[output_deviceID].size() + size <= out_buffer_limit); //引用类型
     }
 }
 
@@ -144,7 +144,7 @@ void xbar_router::RR_Advance() {
     next_node_id = (++next_node_id % new_total_nodes);
 }
 
-bool xbar_router::Busy() const {
+bool xbar_router::Busy() const { //为什么这样判断
     for (unsigned i = 0; i < total_nodes; ++i) {
         if (!_in_buffers[i].empty()) return true;
         if (!_out_buffers[i].empty()) return true;
@@ -315,7 +315,7 @@ xbar_bypass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
 }
 
 int xbar_bypass_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID) {
-    if (out_buffers_num == 0) {
+    if (out_buffers_num == 0) { //确定 in / out buffers 的 id
         return output_deviceID % gpm_n_shader;
     }
     if (out_buffers_num == 1) {
@@ -330,6 +330,10 @@ int xbar_bypass_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned
         }
     }
 }
+
+//xbar_bypass_router::~xbar_bypass_router() {
+//
+//}
 
 // assume all the packets are one flit
 #define LOCAL_INCT_FLIT_SIZE 40
@@ -438,7 +442,7 @@ void LocalInterconnect::Push(unsigned input_deviceID, unsigned output_deviceID,
 void* LocalInterconnect::Pop(unsigned ouput_deviceID) {
     // 0-_n_shader-1 indicates reply(network 1), otherwise request(network 0)
     int subnet = 0;
-    if (ouput_deviceID < n_shader) subnet = 1;
+    if (ouput_deviceID < n_shader) subnet = 1; //处理模式识别
 
     return net[subnet]->Pop(ouput_deviceID);
 }
@@ -497,7 +501,7 @@ void* MCM_icnt::Pop(unsigned int output_deviceID) {
 }
 
 bool MCM_icnt::HasBuffer(unsigned int deviceID, unsigned int size) const {
-    return m_icnts[get_gpm_num(deviceID)]->HasBuffer(deviceID, size);
+    return m_icnts[get_gpm_num(deviceID)]->HasBuffer(deviceID, size); //是否还有剩余空间
 //    return false;
 }
 
@@ -511,7 +515,7 @@ int MCM_icnt::get_gpm_num (unsigned int output_deviceID) const {
     if (output_deviceID >= 0+gpm_n_shader*1 && output_deviceID < gpm_n_shader*1+gpm_n_shader ||
         output_deviceID >= n_shader+gpm_n_mem*1+0 && output_deviceID < n_shader+gpm_n_mem*1+gpm_n_mem) {
         return 1;
-    }
+    } //模拟判断自己是哪个个GPM模块
     if (output_deviceID >= 0+gpm_n_shader*2 && output_deviceID < gpm_n_shader*2+gpm_n_shader ||
         output_deviceID >= n_shader+gpm_n_mem*2+0 && output_deviceID < n_shader+gpm_n_mem*2+gpm_n_mem) {
         return 2;
