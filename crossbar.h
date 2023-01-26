@@ -12,7 +12,7 @@
 #include "crossbar_latency_queue.h"
 #include "mem_fetch.h"
 
-enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1, FORWARDNET = 2 };
+enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1, BYPASS_NET = 2 };
 
 enum Arbiteration_type { NAIVE_RR = 0 };
 
@@ -65,7 +65,7 @@ public:
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
     void make_path(Packet &packet);
     std::pair<int, std::vector<std::queue<Packet>>& >&
-            get_out_buffers(unsigned output_deviceID, int next_gpm_id); // todo 简化,多传了个参
+            get_out_buffers(unsigned output_deviceID, int next_gpm_id);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
@@ -99,9 +99,9 @@ private:
 //    unsigned connect_buffer_width;
 };
 
-class xbar_bybass_router : protected router {
+class xbar_bypass_router : protected router {
 public:
-    xbar_bybass_router(unsigned router_id, enum Interconnect_type m_type,
+    xbar_bypass_router(unsigned router_id, enum Interconnect_type m_type,
                 unsigned n_shader, unsigned n_mem, unsigned gpm_id, unsigned gpm_num,
                 const struct inct_config& m_localinct_config,
                 std::vector<std::queue<Packet>> &in_buffers,
@@ -109,7 +109,7 @@ public:
                 std::vector<std::queue<Packet>> &out_buffers_to_l2,
                 std::vector<std::queue<Packet>> &out_buffers_bybass);
 
-    ~xbar_bybass_router();
+    ~xbar_bypass_router();
     friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
 //    void* Pop(unsigned ouput_deviceID);
@@ -121,7 +121,7 @@ public:
 //    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    void make_path(Packet &packet);
     std::pair<int, std::vector<std::queue<Packet>>& >&
-    get_out_buffers(unsigned output_deviceID, int next_gpm_id); // todo 简化,多传了个参
+        get_out_buffers(unsigned output_deviceID, int next_gpm_id);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
@@ -171,7 +171,7 @@ protected:
     unsigned gpm_id, gpm_num;
     unsigned n_subnets;
     std::vector<xbar_router*> net;
-    std::vector<xbar_router*> bypass_net;
+    std::vector<xbar_bypass_router*> bypass_net;
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
 };

@@ -52,25 +52,14 @@ void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID,
     _in_buffers[input_deviceID].push(Packet(data, output_deviceID));
 }
 
-void* xbar_router::Pop(unsigned output_deviceID) { // todo 还要简化
+void* xbar_router::Pop(unsigned output_deviceID) { // todo 简化完毕
     void* data = NULL;
     unsigned gpm_rank;
-    int rank_in_gpm;
-    if (output_deviceID < _n_shader) {
-        //subnet = 0;
-        rank_in_gpm = (output_deviceID % (_n_shader / m_gpm_num));
-        if (!_out_buffers[rank_in_gpm].empty()) {
-            data = _out_buffers[rank_in_gpm].front().data;
-            _out_buffers[rank_in_gpm].pop();
-        }
-    }
-    else {
-        //subnet = 1;
-        rank_in_gpm = ((output_deviceID - _n_shader) % (_n_mem / m_gpm_num));
-        if (!_out_buffers[rank_in_gpm].empty()) {
-            data = _out_buffers[rank_in_gpm].front().data;
-            _out_buffers[rank_in_gpm].pop();
-        }
+    int rank_in_gpm = (output_deviceID < _n_shader) ? (output_deviceID % gpm_n_shader) ://subnet = 0;
+                      ((output_deviceID - _n_shader) % gpm_n_mem);                      //subnet = 1;
+    if (!_out_buffers[rank_in_gpm].empty()) {
+        data = _out_buffers[rank_in_gpm].front().data;
+        _out_buffers[rank_in_gpm].pop();
     }
     return data;
 }
@@ -100,7 +89,7 @@ void xbar_router::Advance() {
        abort();
 }
 
-void xbar_bybass_router::Advance() {
+void xbar_bypass_router::Advance() {
     if (arbit_type == NAIVE_RR)
         RR_Forward_Advance();
     else
@@ -209,16 +198,15 @@ std::pair<int, std::vector<std::queue<Packet>>& >&
 }
 
 int xbar_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID) {
-    // todo : just temp num as sms but not forever ?
-    // todo 即使这个也要简化 ! 关于 active_out_buffers 能否直接用 ?
+    // todo : just temp num as sms
     if (out_buffers_num == 0) {
         if (output_deviceID < _n_shader) {
             //subnet = 0;
-            return output_deviceID % active_out_buffers;
+            return (output_deviceID - _n_shader) % gpm_n_mem;
         }
         else {
             //subnet = 1;
-            return (output_deviceID - _n_shader) % active_out_buffers;
+            return output_deviceID % gpm_n_shader;
         }
     }
     else {
@@ -228,12 +216,12 @@ int xbar_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned output
         }
         else {
             //subnet = 1;
-            return output_deviceID % active_out_buffers;
+            return (output_deviceID - _n_shader) % gpm_n_mem + gpm_n_shader;
         }
     }
 }
 
-xbar_bybass_router::xbar_bybass_router(unsigned router_id, enum Interconnect_type m_type,
+xbar_bypass_router::xbar_bypass_router(unsigned router_id, enum Interconnect_type m_type,
                          unsigned n_shader, unsigned n_mem,  unsigned gpm_id, unsigned gpm_num,
                          const struct inct_config& m_localinct_config,
                          std::vector<std::queue<Packet>> &in_buffers,
@@ -251,26 +239,21 @@ xbar_bybass_router::xbar_bybass_router(unsigned router_id, enum Interconnect_typ
     m_gpm_id = gpm_id;
     gpm_n_shader = _n_shader / m_gpm_num;
     gpm_n_mem = _n_mem / m_gpm_num;
-    new_total_nodes = gpm_n_shader * gpm_n_mem;
+    new_total_nodes = gpm_n_shader + gpm_n_mem;
     in_buffer_limit = m_localinct_config.in_buffer_limit;
     out_buffer_limit = m_localinct_config.out_buffer_limit;
     arbit_type = m_localinct_config.arbiter_algo;
     next_node_id = 0;
-    if (m_type == REQ_NET) { // todo delete or ?
-        active_in_buffers = gpm_n_shader;
-        active_out_buffers = gpm_n_mem;
-    } else if (m_type == REPLY_NET) {
-        active_in_buffers = gpm_n_mem;
-        active_out_buffers = gpm_n_shader;
-    }
+    active_in_buffers = gpm_n_mem;
     connect_buffer_width = gpm_n_shader + gpm_n_mem;
 }
 
-void xbar_bybass_router::RR_Forward_Advance() {
+void xbar_bypass_router::RR_Forward_Advance() {
     bool active = false;
     std::vector<std::vector<bool>> issued_list;
     for (unsigned i = 1; i <= 3; ++i) {
-        unsigned m_total_nodes = (i != 2) ? active_out_buffers :
+        unsigned m_total_nodes = (i == 0) ? _n_shader :
+                                 (i == 1) ? _n_mem :
                                  connect_buffer_width;
         std::vector<bool> (m_issued)(m_total_nodes, false);
         issued_list.push_back(m_issued);
@@ -278,8 +261,8 @@ void xbar_bybass_router::RR_Forward_Advance() {
     unsigned conflict_sub = 0;
     unsigned reqs = 0;
 
-    for (unsigned i = 0; i < active_in_buffers; ++i) {
-        unsigned node_id = (i + next_node_id) % active_in_buffers;
+    for (unsigned i = 0; i < connect_buffer_width; ++i) {
+        unsigned node_id = (i + next_node_id) % connect_buffer_width;
 
         if (!_in_buffers[node_id].empty()) {
             active = true;
@@ -309,11 +292,11 @@ void xbar_bybass_router::RR_Forward_Advance() {
             }
         }
     }
-    next_node_id = (++next_node_id % new_total_nodes);
+    next_node_id = (++next_node_id % connect_buffer_width);
 }
 
 std::pair<int, std::vector<std::queue<Packet>>& >&
-xbar_bybass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
+xbar_bypass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
 
     if (m_gpm_id == next_gpm_id) {
         if (output_deviceID < _n_shader) {
@@ -328,6 +311,23 @@ xbar_bybass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
     else {
         std::pair<int, std::vector<std::queue<Packet>>& > res(2, _out_buffers_bybass);
         return res;
+    }
+}
+
+int xbar_bypass_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID) {
+    if (out_buffers_num == 0) {
+        return output_deviceID % gpm_n_shader;
+    }
+    if (out_buffers_num == 1) {
+        return (output_deviceID - _n_shader) % gpm_n_mem;
+    }
+    if (out_buffers_num == 2) {
+        if (output_deviceID < _n_shader) {
+            return output_deviceID % active_out_buffers;
+        }
+        else {
+            return (output_deviceID - _n_shader) % gpm_n_mem + gpm_n_shader;
+        }
     }
 }
 
@@ -365,22 +365,22 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     CreateBuffers();
     net.resize(n_subnets);
     net[0] = new xbar_router(0, static_cast<Interconnect_type>(0), m_n_shader,
-                             m_n_mem, gpm_id, gpm_num, m_inct_config, in_buffers_list[0],
-                             out_buffers_list[0],
-                             out_buffers_list[2], out_buffers_list[3]);
+                             m_n_mem, gpm_id, gpm_num, m_inct_config,
+                             in_buffers_list[0],
+                             out_buffers_list[0], out_buffers_list[2], out_buffers_list[3]);
     net[1] = new xbar_router(1, static_cast<Interconnect_type>(1), m_n_shader,
-                             m_n_mem, gpm_id, gpm_num, m_inct_config, in_buffers_list[1],
-                             out_buffers_list[1],
-                             out_buffers_list[2], out_buffers_list[3]);
+                             m_n_mem, gpm_id, gpm_num, m_inct_config,
+                             in_buffers_list[1],
+                             out_buffers_list[1], out_buffers_list[2], out_buffers_list[3]);
     bypass_net.resize(2);
-    bypass_net[0] = new xbar_router(0, static_cast<Interconnect_type>(3), m_n_shader,
-                             m_n_mem, gpm_id, gpm_num, m_inct_config, in_buffers_list[3],
-                             out_buffers_list[0],
-                             out_buffers_list[2], out_buffers_list[3]);
-    bypass_net[1] = new xbar_router(1, static_cast<Interconnect_type>(3), m_n_shader,
-                             m_n_mem, gpm_id, gpm_num, m_inct_config, in_buffers_list[2],
-                             out_buffers_list[1],
-                             out_buffers_list[2], out_buffers_list[3]);
+    bypass_net[0] = new xbar_bypass_router(2, static_cast<Interconnect_type>(2),
+                             m_n_shader, m_n_mem, gpm_id, gpm_num,
+                             m_inct_config, in_buffers_list[3],
+                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[2]);
+    bypass_net[1] = new xbar_bypass_router(3, static_cast<Interconnect_type>(2),
+                             m_n_shader, m_n_mem, gpm_id, gpm_num,
+                             m_inct_config, in_buffers_list[2],
+                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[3]);
 }
 
 void LocalInterconnect::CreateBuffers() {
@@ -433,7 +433,7 @@ void LocalInterconnect::Push(unsigned input_deviceID, unsigned output_deviceID,
     net[subnet]->Push(input_deviceID, output_deviceID, data, size);
 }
 
-void* LocalInterconnect::Pop(unsigned ouput_deviceID) { //这里就不用改了
+void* LocalInterconnect::Pop(unsigned ouput_deviceID) {
     // 0-_n_shader-1 indicates reply(network 1), otherwise request(network 0)
     int subnet = 0;
     if (ouput_deviceID < n_shader) subnet = 1;
@@ -445,6 +445,9 @@ void LocalInterconnect::Advance() {
     for (unsigned i = 0; i < n_subnets; ++i) {
         net[i]->Advance();
     }
+    for (unsigned i = 0; i < 2; ++i) {
+        bypass_net[i]->Advance();
+    }
 }
 
 bool LocalInterconnect::Busy() const { // todo 这个有没有用 ? 要是没用就不改了
@@ -454,7 +457,7 @@ bool LocalInterconnect::Busy() const { // todo 这个有没有用 ? 要是没用
     return false;
 }
 
-bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const {
+bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const { // todo 这个没太懂干啥用的
     bool has_buffer = false;
     if ((n_subnets > 1) && deviceID >= n_shader)  // deviceID is memory node
         has_buffer = net[REPLY_NET]->Has_Buffer_In(deviceID, 1);
@@ -478,7 +481,7 @@ void MCM_icnt::Push(unsigned int input_deviceID, unsigned int output_deviceID, v
     m_icnts[gpm_rank]->Push(input_deviceID, output_deviceID, data, size);
 }
 
-void *MCM_icnt::Pop(unsigned int output_deviceID) {
+void* MCM_icnt::Pop(unsigned int output_deviceID) {
     unsigned gpm_rank;
     if (output_deviceID < n_shader)
     {
