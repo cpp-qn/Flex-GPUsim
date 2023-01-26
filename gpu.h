@@ -32,13 +32,14 @@ public:
 
     void build_gpu();
 
-    void creat_icnt(){
+    void creat_icnt(int i){
         g_icnt_config.in_buffer_limit = 512;
         g_icnt_config.out_buffer_limit = 512;
         g_icnt_config.subnets = 2;
         g_icnt_config.arbiter_algo = NAIVE_RR;
         m_icnt = LocalInterconnect::New(g_icnt_config);
-        m_icnt->CreateInterconnect(stoi(m_gpu_configs.m_gpu_config["sm_num"]),stoi(m_gpu_configs.m_gpu_config["mem_num"])); //new X-bar
+        m_icnt->CreateInterconnect(stoi(m_gpu_configs.m_gpu_config["sm_num"]),stoi(m_gpu_configs
+        .m_gpu_config["mem_num"]), i, stoi(m_gpu_configs.m_gpu_config["gpm_num"])); //new X-bar
         for (auto x : m_gpu_configs.crossbar_config)
         {
             printf("%s %d \n", x.first.c_str(), x.second);

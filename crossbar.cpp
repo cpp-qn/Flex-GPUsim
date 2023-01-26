@@ -261,7 +261,7 @@ LocalInterconnect::LocalInterconnect(
     n_shader = 0;
     n_mem = 0;
     gpm_num = 0;
-    n_subnets = m_localinct_config.subnets;
+    n_subnets = m_localinct_config.subnets; //初始化设置，两个
 }
 
 LocalInterconnect::~LocalInterconnect() {

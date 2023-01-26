@@ -560,7 +560,7 @@ void gpu::build_gpu() { //这里新建sm，需要递归向下建立各个模块
     else {
         m_memory_partition = new memory_partition(m_l2_cache_config, m_gpu_configs);
         m_memory_partition->init(this, 0);
-        creat_icnt();
+        creat_icnt(0);
         for (int sm_id = 0; sm_id < sm_num; sm_id++) {
             auto *sm = new streaming_multiprocessor(sm_id, m_gpu_configs, m_l1_cache_config);
             sm->init(this);
