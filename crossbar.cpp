@@ -247,6 +247,18 @@ xbar_bypass_router::xbar_bypass_router(unsigned router_id, enum Interconnect_typ
     connect_buffer_width = gpm_n_shader + gpm_n_mem;
 }
 
+bool xbar_bypass_router::Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size) {
+    if (out_buffers_num == 0) {
+        return (_out_buffers_to_sm[output_deviceID].size() + size <= out_buffer_limit);
+    }
+    else if (out_buffers_num == 1) {
+        return (_out_buffers_to_l2[output_deviceID].size() + size <= out_buffer_limit);
+    }
+    else if (out_buffers_num == 2) {
+        return (_out_buffers_bybass[output_deviceID].size() + size <= out_buffer_limit); //引用类型
+    }
+}
+
 void xbar_bypass_router::RR_Forward_Advance() {
     bool active = false;
     std::vector<std::vector<bool>> issued_list;
@@ -568,8 +580,8 @@ int MCM_icnt::get_gpm_num (unsigned int output_deviceID) const {
 void MCM_icnt::icnt_connect_cycle() {
     for (int i = 0; i < gpm_num; i++)
     {
-        m_icnt_latency_queues[0][i]->crossbar_latency_queue_cycle(m_icnts[i], m_icnts[(i + 1) % gpm_num], 3, 2);
-        m_icnt_latency_queues[1][i]->crossbar_latency_queue_cycle(m_icnts[(i + 1) % gpm_num], m_icnts[i], 2, 3); //in
+        m_icnt_latency_queues[0][i]->crossbar_latency_queue_cycle(*m_icnts[i], *m_icnts[(i + 1) % gpm_num], 3, 2);
+        m_icnt_latency_queues[1][i]->crossbar_latency_queue_cycle(*m_icnts[(i + 1) % gpm_num], *m_icnts[i], 2, 3); //in
         // out 互换,位置互换
         //0表示顺时针方向,
         // 1表示逆时针方向
