@@ -9,8 +9,10 @@
 #include <vector>
 #include <deque>
 #include "mem_fetch.h"
-#include "crossbar.h"
+//#include "crossbar.h"
 #include "config_reader.h"
+
+class LocalInterconnect;
 
 class crossbar_latency_queue {
 public:

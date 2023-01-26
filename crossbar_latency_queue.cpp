@@ -4,6 +4,7 @@
 
 #include <queue>
 #include "crossbar_latency_queue.h"
+#include "crossbar.h"
 
 void crossbar_latency_queue::crossbar_latency_queue_cycle(LocalInterconnect& out_crossbar,
                                                           LocalInterconnect& in_crossbar, int out_buffer, int

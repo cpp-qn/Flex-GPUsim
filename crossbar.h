@@ -11,6 +11,8 @@
 #include <vector>
 #include "crossbar_latency_queue.h"
 #include "mem_fetch.h"
+#include <deque>
+#include "config_reader.h"
 
 enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1, BYPASS_NET = 2 };
 
@@ -184,6 +186,8 @@ protected:
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
 };
+
+//class crossbar_latency_queue;
 
 class MCM_icnt { //初始化函数
 public:
