@@ -204,10 +204,11 @@ public:
         m_icnt_latency_queues[1].resize(gpm_num);
         for (int i = 0; i < gpm_num; i++)
         {
-            m_icnt_latency_queues[i][0] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
-            m_icnt_latency_queues[i][1] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
+            m_icnt_latency_queues[0][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
+            m_icnt_latency_queues[1][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
         }
     }
+    ~MCM_icnt();
     // 必须通过参数列表初始化 //const&
     //void Init();
     void icnt_cycle();

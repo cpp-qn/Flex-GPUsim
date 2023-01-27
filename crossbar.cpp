@@ -57,7 +57,7 @@ void* xbar_router::Pop(unsigned output_deviceID) { // todo 简化完毕
     unsigned gpm_rank;
     int rank_in_gpm = (output_deviceID < _n_shader) ? (output_deviceID % gpm_n_shader) ://subnet = 0;
                       ((output_deviceID - _n_shader) % gpm_n_mem);                      //subnet = 1;
-    if (!_out_buffers[rank_in_gpm].empty()) {
+    if (!_out_buffers[rank_in_gpm].empty() && rank_in_gpm != 11) {
         data = _out_buffers[rank_in_gpm].front().data;
         _out_buffers[rank_in_gpm].pop();
     }
@@ -360,6 +360,7 @@ LocalInterconnect::LocalInterconnect(
     n_mem = 0;
     gpm_num = 0;
     n_subnets = m_localinct_config.subnets;
+    connect_buffer_width = 17+11;
 }
 
 LocalInterconnect::~LocalInterconnect() {
@@ -398,7 +399,7 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
 }
 
 void LocalInterconnect::CreateBuffers() {
-    in_buffers_list.resize(4);
+    in_buffers_list.resize(0);
     std::vector<std::queue<Packet>> in_buffers_0;
     in_buffers_0.resize(n_shader/gpm_num);
     in_buffers_list.push_back(in_buffers_0);
@@ -412,7 +413,7 @@ void LocalInterconnect::CreateBuffers() {
     in_buffers_3.resize(connect_buffer_width);
     in_buffers_list.push_back(in_buffers_3);
 
-    out_buffers_list.resize(4);
+    out_buffers_list.resize(0);
     std::vector<std::queue<Packet>> out_buffers_0;
     out_buffers_0.resize(n_shader/gpm_num);
     out_buffers_list.push_back(out_buffers_0);
@@ -589,7 +590,7 @@ void MCM_icnt::icnt_connect_cycle() {
 }
 
 void MCM_icnt::icnt_cycle() {
-    for (int i = 0; i <= gpm_num; i++)
+    for (int i = 0; i < gpm_num; i++)
     {
         m_icnts[i]->Advance(); //先内部运算
     }
