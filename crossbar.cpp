@@ -382,11 +382,11 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     net[0] = new xbar_router(0, static_cast<Interconnect_type>(0), m_n_shader,
                              m_n_mem, gpm_id, gpm_num, m_inct_config,
                              in_buffers_list[0],
-                             out_buffers_list[0], out_buffers_list[2], out_buffers_list[3]);
+                             out_buffers_list[1], out_buffers_list[2], out_buffers_list[3]);
     net[1] = new xbar_router(1, static_cast<Interconnect_type>(1), m_n_shader,
                              m_n_mem, gpm_id, gpm_num, m_inct_config,
                              in_buffers_list[1],
-                             out_buffers_list[1], out_buffers_list[2], out_buffers_list[3]);
+                             out_buffers_list[0], out_buffers_list[2], out_buffers_list[3]);
     bypass_net.resize(2);
     bypass_net[0] = new xbar_bypass_router(2, static_cast<Interconnect_type>(2),
                              m_n_shader, m_n_mem, gpm_id, gpm_num,
@@ -399,7 +399,7 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
 }
 
 void LocalInterconnect::CreateBuffers() {
-    in_buffers_list.resize(0);
+    in_buffers_list.clear();
     std::vector<std::queue<Packet>> in_buffers_0;
     in_buffers_0.resize(n_shader/gpm_num);
     in_buffers_list.push_back(in_buffers_0);
@@ -413,7 +413,7 @@ void LocalInterconnect::CreateBuffers() {
     in_buffers_3.resize(connect_buffer_width);
     in_buffers_list.push_back(in_buffers_3);
 
-    out_buffers_list.resize(0);
+    out_buffers_list.clear();
     std::vector<std::queue<Packet>> out_buffers_0;
     out_buffers_0.resize(n_shader/gpm_num);
     out_buffers_list.push_back(out_buffers_0);
