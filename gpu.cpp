@@ -168,6 +168,8 @@ void streaming_multiprocessor::sm_cycle() {
     mem_fetch *mf;
     if (g_mod) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
+        if (mf) printf(" _to_sm : %d\n", mf->m_sm_id);
+        else printf(" _to_sm : NULL\n");
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     }

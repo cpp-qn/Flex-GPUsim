@@ -49,7 +49,9 @@ xbar_router::~xbar_router() {}
 
 void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID,
                        void* data, unsigned int size) {
-    _in_buffers[input_deviceID].push(Packet(data, output_deviceID));
+    _in_buffers[input_deviceID % gpm_n_shader].push(Packet(data, output_deviceID));
+    unsigned a = _in_buffers[input_deviceID % gpm_n_shader].front().output_deviceID;
+
 }
 
 void* xbar_router::Pop(unsigned output_deviceID) { // todo 简化完毕
@@ -57,7 +59,7 @@ void* xbar_router::Pop(unsigned output_deviceID) { // todo 简化完毕
     unsigned gpm_rank;
     int rank_in_gpm = (output_deviceID < _n_shader) ? (output_deviceID % gpm_n_shader) ://subnet = 0;
                       ((output_deviceID - _n_shader) % gpm_n_mem);                      //subnet = 1;
-    if (!_out_buffers[rank_in_gpm].empty() && rank_in_gpm != 11) {
+    if (!_out_buffers[rank_in_gpm].empty()) {
         data = _out_buffers[rank_in_gpm].front().data;
         _out_buffers[rank_in_gpm].pop();
     }
@@ -99,7 +101,7 @@ void xbar_bypass_router::Advance() {
 void xbar_router::RR_Advance() {
     bool active = false;
     std::vector<std::vector<bool>> issued_list;
-    for (unsigned i = 1; i <= 3; ++i) {
+    for (unsigned i = 0; i < 3; ++i) {
         unsigned m_total_nodes = (i == 0) ? active_out_buffers :
                                  connect_buffer_width;
         std::vector<bool> (m_issued)(m_total_nodes, false);
@@ -174,7 +176,7 @@ void xbar_router::make_path(Packet &packet) {
     int dst_gpm_id = get_dst_GPM(packet.output_deviceID);
     int path_len = path_list[_gpm_id][dst_gpm_id].size();
     while (path_len--) {
-        packet.path.push(path_list[_gpm_id][dst_gpm_id][path_len-1]);
+        packet.path.push(path_list[_gpm_id][dst_gpm_id][path_len]);
     }
 }
 
@@ -262,7 +264,7 @@ bool xbar_bypass_router::Has_Buffer_Out(int out_buffers_num, unsigned output_dev
 void xbar_bypass_router::RR_Forward_Advance() {
     bool active = false;
     std::vector<std::vector<bool>> issued_list;
-    for (unsigned i = 1; i <= 3; ++i) {
+    for (unsigned i = 0; i < 3; ++i) {
         unsigned m_total_nodes = (i == 0) ? _n_shader :
                                  (i == 1) ? _n_mem :
                                  connect_buffer_width;
@@ -360,7 +362,6 @@ LocalInterconnect::LocalInterconnect(
     n_mem = 0;
     gpm_num = 0;
     n_subnets = m_localinct_config.subnets;
-    connect_buffer_width = 17+11;
 }
 
 LocalInterconnect::~LocalInterconnect() {
@@ -377,6 +378,7 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     gpm_id = m_gpm_id;
     gpm_n_shader = m_n_shader / m_gpm_num;
     gpm_n_mem = m_n_mem / m_gpm_num;
+    connect_buffer_width = gpm_n_shader + gpm_n_mem;
     CreateBuffers();
     net.resize(n_subnets);
     net[0] = new xbar_router(0, static_cast<Interconnect_type>(0), m_n_shader,
