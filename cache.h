@@ -4,7 +4,7 @@
 
 #ifndef MICRO_GPUSIM_C_CACHE_H
 #define MICRO_GPUSIM_C_CACHE_H
-#define GPM_NUM 1
+#define GPM_NUM 4
 //#define g_mod 1
 
 #include <string>

@@ -64,7 +64,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
     void make_path(Packet &packet);
-    std::pair<int, std::vector<std::queue<Packet>>& >&
+    std::pair<int, std::vector<std::queue<Packet>>& >
             get_out_buffers(unsigned output_deviceID, int next_gpm_id);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
@@ -120,7 +120,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
 //    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    void make_path(Packet &packet);
-    std::pair<int, std::vector<std::queue<Packet>>& >& //全部都是引用
+    std::pair<int, std::vector<std::queue<Packet>>& > //全部都是引用
         get_out_buffers(unsigned output_deviceID, int next_gpm_id);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
@@ -151,18 +151,17 @@ public:
     void Advance();
     bool Busy() const;
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
-    std::vector<xbar_router*> getNet()
-    {
-        return net;
-    }
-    std::vector<std::vector<std::queue<Packet>>> getInbuffersList()
-    {
-        return in_buffers_list;
-    }
-    std::vector<std::vector<std::queue<Packet>>> getOutbuffersList()
-    {
-        return out_buffers_list;
-    }
+
+    bool in_buffers_list_full(int buffer_rank, int node_rank, int buffer_size); //判断是否已满,是返回true
+    void in_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt);
+    void in_buffers_list_pop(int buffer_rank, int node_rank);
+    Packet in_buffers_list_probe(int buffer_rank, int node_rank);
+    bool in_buffers_list_empty(int buffer_rank, int node_rank); //判断是否为空,空则返回true
+    bool out_buffers_list_full(int buffer_rank, int node_rank, int buffer_size);
+    void out_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt);
+    void out_buffers_list_pop(int buffer_rank, int node_rank);
+    Packet out_buffers_list_probe(int buffer_rank, int node_rank);
+    bool out_buffers_list_empty(int buffer_rank, int node_rank);
 
 protected:
     const inct_config& m_inct_config;
@@ -179,21 +178,22 @@ protected:
 
 class MCM_icnt { //初始化函数
 public:
-    MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string, int>
+    MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string,
+             int> //类型转换
             & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {
         n_subnets = m_inct_config.subnets;
         m_icnts.resize(gpm_num);
         for (int i = 0; i < gpm_num; i++) {
             m_icnts[i] = LocalInterconnect::New(m_inct_config);
-            m_icnts[i]->CreateInterconnect(n_shader, n_mem, i, gpm_num);
+            m_icnts[i]->CreateInterconnect(this->n_shader, this->n_mem, i, this->gpm_num);
         }
         m_icnt_latency_queues.resize(2);
         m_icnt_latency_queues[0].resize(gpm_num);
         m_icnt_latency_queues[1].resize(gpm_num);
         for (int i = 0; i < gpm_num; i++)
         {
-            m_icnt_latency_queues[i][0] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
-            m_icnt_latency_queues[i][1] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
+            m_icnt_latency_queues[0][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
+            m_icnt_latency_queues[1][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
         }
     }
     // 必须通过参数列表初始化 //const&
@@ -209,7 +209,7 @@ public:
     int get_gpm_num (unsigned output_deviceID) const;
 protected:
     std::vector<LocalInterconnect*> m_icnts;
-    std::vector<std::vector<crossbar_latency_queue*>> m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推
+    std::vector<std::vector<crossbar_latency_queue*> > m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
     unsigned n_subnets;

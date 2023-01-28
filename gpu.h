@@ -4,8 +4,8 @@
 
 #ifndef FLEX_GPUSIM_GPU_H
 #define FLEX_GPUSIM_GPU_H
-#define GPM_NUM 1
-#define g_mod 0
+#define GPM_NUM 4
+#define g_mod 1
 
 #include <utility>
 #include <vector>
