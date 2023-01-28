@@ -64,8 +64,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
     void make_path(Packet &packet);
-    std::pair<int, std::vector<std::queue<Packet>>& >
-            get_out_buffers(unsigned output_deviceID, int next_gpm_id);
+    std::vector<std::queue<Packet>>* get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
@@ -120,8 +119,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
 //    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    void make_path(Packet &packet);
-    std::pair<int, std::vector<std::queue<Packet>>& > //全部都是引用
-        get_out_buffers(unsigned output_deviceID, int next_gpm_id);
+    std::vector<std::queue<Packet>>* get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:

@@ -118,19 +118,13 @@ void xbar_router::RR_Advance() { //主要是转发in_buffers到out_buffers
             make_path(_packet);
 //            unsigned _packet_out_id = get_dst_GPM(_packet.output_deviceID);
             if (_packet.path.empty()) {}; //todo something? not good to put the defines(but)here
-//            std::pair<int, std::vector<std::queue<Packet>>& > //这里不盲目使用引用
-//                    out_id_and_buffers = get_out_buffers(_packet.output_deviceID, _packet.path.front());
-
-            //int out_buffers_num = out_id_and_buffers.first;
-            int out_buffers_num = get_out_buffers(_packet.output_deviceID, _packet.path.front()).first;
-
-            //std::vector<std::queue<Packet>>& out_buffers = out_id_and_buffers.second;
-            std::vector<std::queue<Packet>>& out_buffers = get_out_buffers(_packet.output_deviceID, _packet.path.front()).second;
+            int out_buffers_num;
+            std::vector<std::queue<Packet>>& out_buffers = *get_out_buffers(_packet.output_deviceID, _packet.path
+            .front(), &out_buffers_num);
             _packet.path.pop();
-            //
-            int id_in_out_buffers =
-                    get_id_in_out_buffers(out_buffers_num, _packet.output_deviceID);
-            //
+
+            int id_in_out_buffers = get_id_in_out_buffers(out_buffers_num, _packet.output_deviceID);
+
             if (Has_Buffer_Out(out_buffers_num, _packet.output_deviceID, 1)) {
                 if (!issued_list[out_buffers_num][id_in_out_buffers]) {
                     out_buffers[_packet.output_deviceID].push(_packet);
@@ -183,26 +177,25 @@ void xbar_router::make_path(Packet &packet) {
         packet.path.push(path_list[_gpm_id][dst_gpm_id][path_len]);
     }
 }
+std::vector<std::queue<Packet>>* xbar_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num) {
 
-std::pair<int, std::vector<std::queue<Packet>>& >
-        xbar_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
-
-    int _next_gpm_id = get_dst_GPM(output_deviceID);
+//    int _next_gpm_id = get_dst_GPM(output_deviceID);
     if (_gpm_id == next_gpm_id) {
-        std::pair<int, std::vector<std::queue<Packet>>& > res(0, _out_buffers);
-        return res;
+//        buffers = (std::vector<std::queue<Packet>>*) &_out_buffers;
+        *num = 0;
+        return (std::vector<std::queue<Packet>>*) &_out_buffers;
     }
-    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) { //最多差一个
-        std::pair<int, std::vector<std::queue<Packet>>& > res(1, _out_buffers_next);
-        return res;
+    else if (next_gpm_id - _gpm_id == 1 || _gpm_id == 3 && next_gpm_id == 0) {
+//        buffers = (std::vector<std::queue<Packet>>*) &_out_buffers_next;
+        *num = 1;
+        return (std::vector<std::queue<Packet>>*) &_out_buffers_next;
     }
-    else if (_gpm_id - next_gpm_id == -1 || _gpm_id == 3 && next_gpm_id == 0) { //特判id == -1
-        std::pair<int, std::vector<std::queue<Packet>>& > res(2, _out_buffers_last);
-        return res;
+    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) {
+//        buffers = (std::vector<std::queue<Packet>>*) &_out_buffers_last;
+        *num = 2;
+        return (std::vector<std::queue<Packet>>*) &_out_buffers_last;
     }
-    return std::pair<int, std::vector<std::queue<Packet>>& >(-1, _out_buffers); //修改bug
-
-} //pair<>();
+}
 
 int xbar_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID) {
     // todo : just temp num as sms
@@ -295,14 +288,13 @@ void xbar_bypass_router::RR_Forward_Advance() {
 
 //            int out_buffers_num = out_id_and_buffers.first;
 //            std::vector<std::queue<Packet>>& out_buffers = out_id_and_buffers.second;
-            int out_buffers_num = get_out_buffers(_packet.output_deviceID, _packet.path.front()).first;
-            std::vector<std::queue<Packet>>& out_buffers = get_out_buffers(_packet.output_deviceID, _packet.path
-            .front()).second;
+            int out_buffers_num;
+            std::vector<std::queue<Packet>>& out_buffers = *get_out_buffers(_packet.output_deviceID, _packet.path
+            .front(), &out_buffers_num);
             _packet.path.pop();
-            //
-            int id_in_out_buffers =
-                    get_id_in_out_buffers(out_buffers_num, _packet.output_deviceID);
-            //
+
+            int id_in_out_buffers = get_id_in_out_buffers(out_buffers_num, _packet.output_deviceID);
+
             if (Has_Buffer_Out(out_buffers_num, _packet.output_deviceID, 1)) {
                 if (!issued_list[out_buffers_num][id_in_out_buffers]) {
                     out_buffers[_packet.output_deviceID].push(_packet);
@@ -319,22 +311,21 @@ void xbar_bypass_router::RR_Forward_Advance() {
     next_node_id = (++next_node_id % connect_buffer_width);
 }
 
-std::pair<int, std::vector<std::queue<Packet>>& >
-xbar_bypass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id) {
+std::vector<std::queue<Packet>>* xbar_bypass_router::get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num) {
 
     if (_gpm_id == next_gpm_id) {
         if (output_deviceID < _n_shader) {
-            std::pair<int, std::vector<std::queue<Packet>>& > res(0, _out_buffers_to_sm); //这里做了修改
-            return res;
+            *num = 0;
+            return (std::vector<std::queue<Packet>>*) &_out_buffers_to_sm;
         }
         else {
-            std::pair<int, std::vector<std::queue<Packet>>& > res(1, _out_buffers_to_l2);
-            return res;
+            *num = 1;
+            return (std::vector<std::queue<Packet>>*) &_out_buffers_to_l2;
         }
     }
     else {
-        std::pair<int, std::vector<std::queue<Packet>>& > res(2, _out_buffers_bybass);
-        return res;
+        *num = 2;
+        return (std::vector<std::queue<Packet>>*) &_out_buffers_bybass;
     }
 }
 
