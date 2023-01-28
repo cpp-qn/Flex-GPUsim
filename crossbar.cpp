@@ -49,7 +49,7 @@ xbar_router::~xbar_router() {}
 void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID,
                        void* data, unsigned int size) {
     _in_buffers[input_deviceID].push(Packet(data, output_deviceID));
-}
+} //越界了，就这么简单
 
 void* xbar_router::Pop(unsigned output_deviceID) { // todo 简化完毕
     void* data = nullptr;
@@ -89,7 +89,7 @@ void xbar_router::Advance() {
        abort();
 }
 
-void xbar_bypass_router::Advance() {
+void xbar_bypass_router::Advance() { //两种功能router
     if (arbit_type == NAIVE_RR)
         RR_Forward_Advance();
     else
@@ -99,11 +99,12 @@ void xbar_bypass_router::Advance() {
 void xbar_router::RR_Advance() { //主要是转发in_buffers到out_buffers
     bool active = false;
     std::vector<std::vector<bool>> issued_list;
-    for (unsigned i = 1; i <= 3; ++i) {
+//    for (unsigned i = 1; i <= 3; ++i) {
+    for (unsigned i = 0; i <= 2; ++i) {
         unsigned m_total_nodes = (i == 0) ? active_out_buffers :
-                                 connect_buffer_width;
+                                 connect_buffer_width; //这里有一个巧妙的设计
         std::vector<bool> (m_issued)(m_total_nodes, false);
-        issued_list.push_back(m_issued);
+        issued_list.push_back(m_issued); //用三个vector模拟数据通道
     }
     unsigned conflict_sub = 0;
     unsigned reqs = 0;
@@ -188,15 +189,16 @@ std::pair<int, std::vector<std::queue<Packet>>& >
         std::pair<int, std::vector<std::queue<Packet>>& > res(0, _out_buffers);
         return res;
     }
-    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) {
+    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) { //最多差一个
         std::pair<int, std::vector<std::queue<Packet>>& > res(1, _out_buffers_next);
         return res;
     }
-    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 3 && next_gpm_id == 0) { //特判id
+    else if (_gpm_id - next_gpm_id == -1 || _gpm_id == 3 && next_gpm_id == 0) { //特判id == -1
         std::pair<int, std::vector<std::queue<Packet>>& > res(2, _out_buffers_last);
         return res;
     }
     return std::pair<int, std::vector<std::queue<Packet>>& >(-1, _out_buffers); //修改bug
+
 } //pair<>();
 
 int xbar_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID) {
@@ -260,12 +262,14 @@ bool xbar_bypass_router::Has_Buffer_Out(int out_buffers_num, unsigned output_dev
     else if (out_buffers_num == 2) {
         return (_out_buffers_bybass[output_deviceID].size() + size <= out_buffer_limit);
     }
+    return false;//修改
 }
 
 void xbar_bypass_router::RR_Forward_Advance() {
     bool active = false;
     std::vector<std::vector<bool>> issued_list;
-    for (unsigned i = 1; i <= 3; ++i) {
+//    for (unsigned i = 1; i <= 3; ++i) {
+    for (unsigned i = 0; i <= 2; ++i) {
         unsigned m_total_nodes = (i == 0) ? _n_shader :
                                  (i == 1) ? _n_mem :
                                  connect_buffer_width;
@@ -343,7 +347,7 @@ int xbar_bypass_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned
             return (output_deviceID - _n_shader) % gpm_n_mem + gpm_n_shader;
         }
     }
-    return -1;
+    return -1;//补充返回值
 }
 
 //xbar_bypass_router::~xbar_bypass_router() {
@@ -418,10 +422,12 @@ void LocalInterconnect::CreateBuffers() {
     //in_buffers_list.resize(4);
     in_buffers_list.clear();
     std::vector<std::queue<Packet>> in_buffers_0;
-    in_buffers_0.resize(n_shader/gpm_num);
+    //in_buffers_0.resize(n_shader/gpm_num);
+    in_buffers_0.resize(n_shader + n_mem);
     in_buffers_list.push_back(in_buffers_0);
     std::vector<std::queue<Packet>> in_buffers_1;
-    in_buffers_1.resize(n_mem/gpm_num);
+    //in_buffers_1.resize(n_shader/gpm_num);
+    in_buffers_1.resize(n_shader + n_mem);
     in_buffers_list.push_back(in_buffers_1);
     std::vector<std::queue<Packet>> in_buffers_2;
     in_buffers_2.resize(connect_buffer_width);
@@ -433,10 +439,12 @@ void LocalInterconnect::CreateBuffers() {
     //out_buffers_list.resize(4);
     out_buffers_list.clear(); //clear后push
     std::vector<std::queue<Packet>> out_buffers_0;
-    out_buffers_0.resize(n_shader/gpm_num);
+    //out_buffers_0.resize(n_shader/gpm_num);
+    out_buffers_0.resize(n_shader + n_mem);
     out_buffers_list.push_back(out_buffers_0);
     std::vector<std::queue<Packet>> out_buffers_1;
-    out_buffers_1.resize(n_mem/gpm_num);
+    //out_buffers_1.resize(n_mem/gpm_num);
+    out_buffers_1.resize(n_shader + n_mem);
     out_buffers_list.push_back(out_buffers_1);
     std::vector<std::queue<Packet>> out_buffers_2;
     out_buffers_2.resize(connect_buffer_width);

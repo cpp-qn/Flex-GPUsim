@@ -96,7 +96,7 @@ void gpu::gpu_cycle() {
             l2_wr_hit += l2_cache->m_store_sector_hit;
         }
     }
-    gpu_sim_cycles += stg_cycles;
+    gpu_sim_cycles += stg_cycles; //访存周期
     printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
 
     int total_sm_cycles = 0, l1_rd_sector = 0, l1_rd_hit = 0, l1_wr_sector = 0, l1_wr_hit = 0;
