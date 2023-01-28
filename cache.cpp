@@ -402,7 +402,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
     if (g_mod) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_device_id);
         if (mf) printf(" _to_L2_from : %d\n", mf->m_sm_id);
-        else printf(" _to_L2_from : NULL\n");
+//        else printf(" _to_L2_from : NULL\n");
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->
                 Pop(m_device_id);
