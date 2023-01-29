@@ -77,10 +77,10 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_next; // 1
     std::vector<std::queue<Packet>>& _out_buffers_last; // 2
     std::vector<std::vector<std::vector<int>>> path_list = {
-            {{0}, {1}, {2,1}, {3}},
-            {{0}, {1}, {2}, {3,2}},
-            {{0,3}, {1}, {2}, {3}}, //2 -> 0 , 2 -> 1, 2 -> 2, 2 -> 3
-            {{0}, {1,0}, {2}, {3}}
+            {{0}, {1,1}, {2,2,1}, {3,3}},
+            {{0,0}, {1}, {2,2}, {3,3,2}},
+            {{0,0,3}, {1,1}, {2}, {3,2}}, //2 -> 0 , 2 -> 1, 2 -> 2, 2 -> 3
+            {{0,0}, {1,1,0}, {2,2}, {3}}
     };
 
 //protected:
@@ -223,6 +223,7 @@ public:
 protected:
     std::vector<LocalInterconnect*> m_icnts;
     std::vector<std::vector<crossbar_latency_queue*>> m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推
+    std::vector<std::vector<bool>> issued_list;
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
     unsigned n_subnets;

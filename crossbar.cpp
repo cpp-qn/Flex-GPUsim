@@ -100,13 +100,13 @@ void xbar_bypass_router::Advance() {
 
 void xbar_router::RR_Advance() {
     bool active = false;
-    std::vector<std::vector<bool>> issued_list;
-    for (unsigned i = 0; i < 3; ++i) {
-        unsigned m_total_nodes = (i == 0) ? active_out_buffers :
-                                 connect_buffer_width;
-        std::vector<bool> (m_issued)(m_total_nodes, false);
-        issued_list.push_back(m_issued);
-    }
+//    std::vector<std::vector<bool>> issued_list;
+//    for (unsigned i = 0; i < 3; ++i) {
+//        unsigned m_total_nodes = (i == 0) ? active_out_buffers :
+//                                 connect_buffer_width;
+//        std::vector<bool> (m_issued)(m_total_nodes, false);
+//        issued_list.push_back(m_issued);
+//    }
     unsigned conflict_sub = 0;
     unsigned reqs = 0;
 
@@ -385,20 +385,20 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     net[0] = new xbar_router(0, static_cast<Interconnect_type>(0), m_n_shader,
                              m_n_mem, gpm_id, gpm_num, m_inct_config,
                              in_buffers_list[0],
-                             out_buffers_list[1], out_buffers_list[2], out_buffers_list[3]);
+                             out_buffers_list[1], out_buffers_list[3], out_buffers_list[2]);
     net[1] = new xbar_router(1, static_cast<Interconnect_type>(1), m_n_shader,
                              m_n_mem, gpm_id, gpm_num, m_inct_config,
                              in_buffers_list[1],
-                             out_buffers_list[0], out_buffers_list[2], out_buffers_list[3]);
+                             out_buffers_list[0], out_buffers_list[3], out_buffers_list[2]);
     bypass_net.resize(2);
     bypass_net[0] = new xbar_bypass_router(2, static_cast<Interconnect_type>(2),
                              m_n_shader, m_n_mem, gpm_id, gpm_num,
-                             m_inct_config, in_buffers_list[3],
-                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[2]);
-    bypass_net[1] = new xbar_bypass_router(3, static_cast<Interconnect_type>(2),
-                             m_n_shader, m_n_mem, gpm_id, gpm_num,
                              m_inct_config, in_buffers_list[2],
                              out_buffers_list[0], out_buffers_list[1], out_buffers_list[3]);
+    bypass_net[1] = new xbar_bypass_router(3, static_cast<Interconnect_type>(2),
+                             m_n_shader, m_n_mem, gpm_id, gpm_num,
+                             m_inct_config, in_buffers_list[3],
+                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[2]);
 }
 
 void LocalInterconnect::CreateBuffers() {
@@ -451,12 +451,12 @@ void LocalInterconnect::Push(unsigned input_deviceID, unsigned output_deviceID,
     net[subnet]->Push(input_deviceID, output_deviceID, data, size);
 }
 
-void* LocalInterconnect::Pop(unsigned ouput_deviceID) {
+void* LocalInterconnect::Pop(unsigned output_deviceID) {
     // 0-_n_shader-1 indicates reply(network 1), otherwise request(network 0)
     int subnet = 0;
-    if (ouput_deviceID < n_shader) subnet = 1; //处理模式识别
+    if (output_deviceID < n_shader) subnet = 1; //处理模式识别
 
-    return net[subnet]->Pop(ouput_deviceID);
+    return net[subnet]->Pop(output_deviceID);
 }
 
 void LocalInterconnect::Advance() {
