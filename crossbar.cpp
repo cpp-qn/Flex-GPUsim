@@ -130,16 +130,20 @@ void xbar_router::RR_Advance() {
             int id_in_out_buffers =
                     get_id_in_out_buffers(out_buffers_num, _packet.output_deviceID);
             //
+            int issued_num = (out_buffers_num == 0) ? 0 :
+                             (out_buffers_num == 1) ? 3 :
+                             (out_buffers_num == 2) ? 2 : 0;
+            //
             if (Has_Buffer_Out(out_buffers_num, id_in_out_buffers, 1)) {
-                if (!_issued_list[out_buffers_num][id_in_out_buffers]) {
+                if (!_issued_list[issued_num][id_in_out_buffers]) {
                     (*out_buffers)[id_in_out_buffers].push(_packet);
                     _in_buffers[node_id].pop();
-                    _issued_list[out_buffers_num][id_in_out_buffers] = true;
+                    _issued_list[issued_num][id_in_out_buffers] = true;
                     reqs++;
                 } else
                     conflict_sub++;
             } else {
-                if (_issued_list[out_buffers_num][id_in_out_buffers]) conflict_sub++;
+                if (_issued_list[issued_num][id_in_out_buffers]) conflict_sub++;
             }
         }
     }
@@ -292,16 +296,22 @@ void xbar_bypass_router::RR_Forward_Advance() {
             int id_in_out_buffers =
                     get_id_in_out_buffers(out_buffers_num, _packet.output_deviceID);
             //
+            int issued_num = (out_buffers_num == 0) ? 0 :
+                             (out_buffers_num == 1) ? 1 :
+                             (out_buffers_num == 2) ?
+                             (m_id == 2) ? 3 :
+                             (m_id == 3) ? 2 : 0 : 0;
+            //
             if (Has_Buffer_Out(out_buffers_num, id_in_out_buffers, 1)) {
-                if (!_issued_list[out_buffers_num][id_in_out_buffers]) {
+                if (!_issued_list[issued_num][id_in_out_buffers]) {
                     (*out_buffers)[id_in_out_buffers].push(_packet);
                     _in_buffers[node_id].pop();
-                    _issued_list[out_buffers_num][id_in_out_buffers] = true;
+                    _issued_list[issued_num][id_in_out_buffers] = true;
                     reqs++;
                 } else
                     conflict_sub++;
             } else {
-                if (_issued_list[out_buffers_num][id_in_out_buffers]) conflict_sub++;
+                if (_issued_list[issued_num][id_in_out_buffers]) conflict_sub++;
             }
         }
     }
@@ -383,10 +393,10 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     gpm_n_mem = m_n_mem / m_gpm_num;
     connect_buffer_width = 68+44; // gpm_n_shader + gpm_n_mem;
     CreateBuffers();
+    issued_list.clear();
     for (unsigned i = 0; i < 4; ++i) {
-        issued_list.clear();
-        unsigned m_total_nodes = (i == 0) ? n_shader :
-                                 (i == 1) ? n_mem :
+        unsigned m_total_nodes = (i == 0) ? n_shader / gpm_num :
+                                 (i == 1) ? n_mem / gpm_num :
                                  connect_buffer_width;
         std::vector<bool> (m_issued)(m_total_nodes, false);
         issued_list.push_back(m_issued);
@@ -395,20 +405,25 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     net[0] = new xbar_router(0, static_cast<Interconnect_type>(0), m_n_shader,
                              m_n_mem, gpm_id, gpm_num, m_inct_config,
                              in_buffers_list[0],
-                             out_buffers_list[1], out_buffers_list[3], out_buffers_list[2]);
+                             out_buffers_list[1], out_buffers_list[3], out_buffers_list[2],
+                             issued_list);
     net[1] = new xbar_router(1, static_cast<Interconnect_type>(1), m_n_shader,
                              m_n_mem, gpm_id, gpm_num, m_inct_config,
                              in_buffers_list[1],
-                             out_buffers_list[0], out_buffers_list[3], out_buffers_list[2]);
+                             out_buffers_list[0], out_buffers_list[3], out_buffers_list[2],
+                             issued_list
+                             );
     bypass_net.resize(2);
     bypass_net[0] = new xbar_bypass_router(2, static_cast<Interconnect_type>(2),
                              m_n_shader, m_n_mem, gpm_id, gpm_num,
                              m_inct_config, in_buffers_list[2],
-                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[3]);
+                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[3],
+                             issued_list);
     bypass_net[1] = new xbar_bypass_router(3, static_cast<Interconnect_type>(2),
                              m_n_shader, m_n_mem, gpm_id, gpm_num,
                              m_inct_config, in_buffers_list[3],
-                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[2]);
+                             out_buffers_list[0], out_buffers_list[1], out_buffers_list[2],
+                             issued_list);
 }
 
 void LocalInterconnect::CreateBuffers() {
@@ -470,9 +485,10 @@ void* LocalInterconnect::Pop(unsigned output_deviceID) {
 }
 
 void LocalInterconnect::Advance() {
-    for (auto issued : issued_list) {
-        for (auto x : issued) {
-            x = false;
+    for (auto& issued : issued_list) {
+        int len = issued.size();
+        for (int i = 0; i < len; i++) {
+            issued[i] = false;
         }
     }
     for (unsigned i = 0; i < n_subnets; ++i) {
