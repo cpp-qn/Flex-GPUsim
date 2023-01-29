@@ -223,7 +223,6 @@ public:
 protected:
     std::vector<LocalInterconnect*> m_icnts;
     std::vector<std::vector<crossbar_latency_queue*>> m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推
-    std::vector<std::vector<bool>> issued_list;
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
     unsigned n_subnets;
