@@ -54,7 +54,8 @@ public:
                 std::vector<std::queue<Packet>> &in_buffers,
                 std::vector<std::queue<Packet>> &out_buffers,
                 std::vector<std::queue<Packet>> &out_buffers_next,
-                std::vector<std::queue<Packet>> &out_buffers_last);
+                std::vector<std::queue<Packet>> &out_buffers_last,
+                std::vector<std::vector<bool>>  &issued_list);
     ~xbar_router();
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
@@ -76,6 +77,7 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers;      // 0
     std::vector<std::queue<Packet>>& _out_buffers_next; // 1
     std::vector<std::queue<Packet>>& _out_buffers_last; // 2
+    std::vector<std::vector<bool>>& _issued_list;
     std::vector<std::vector<std::vector<int>>> path_list = {
             {{0}, {1,1}, {2,2,1}, {3,3}},
             {{0,0}, {1}, {2,2}, {3,3,2}},
@@ -108,7 +110,8 @@ public:
                 std::vector<std::queue<Packet>> &in_buffers,
                 std::vector<std::queue<Packet>> &out_buffers_to_sm,
                 std::vector<std::queue<Packet>> &out_buffers_to_l2,
-                std::vector<std::queue<Packet>> &out_buffers_bybass);
+                std::vector<std::queue<Packet>> &out_buffers_bybass,
+                std::vector<std::vector<bool>>  &issued_list);
 
     ~xbar_bypass_router() = default;//默认
     friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
@@ -133,6 +136,7 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_to_sm;  // 0
     std::vector<std::queue<Packet>>& _out_buffers_to_l2;  // 1
     std::vector<std::queue<Packet>>& _out_buffers_bybass; // 2
+    std::vector<std::vector<bool>>& _issued_list;
 }; //一个是内部转发，一个是块间转发
 
 class LocalInterconnect {
@@ -185,6 +189,7 @@ protected:
     std::vector<xbar_bypass_router*> bypass_net;
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
+    std::vector<std::vector<bool>> issued_list;
 };
 
 //class crossbar_latency_queue;
