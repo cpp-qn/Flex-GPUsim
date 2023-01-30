@@ -20,6 +20,12 @@ void gpu::gpu_cycle() {
         sm_active = false;
         gpu_sim_cycles += 1;
         printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
+        if (gpu_sim_cycles >= 1300) {
+            for (int i = 0; i < 68; i++) {
+                printf("sm_push:%d  ::  %d:l2_pop\n", data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
+            }
+            abort();
+        }
         if(g_mod) {
             for (int i = 0; i < GPM_NUM; i++) {
                 g_memory_partition[i]->memory_partition_cycle(gpu_sim_cycles);
@@ -29,11 +35,9 @@ void gpu::gpu_cycle() {
             m_memory_partition->memory_partition_cycle(gpu_sim_cycles);
         }
         if (g_mod) {
-            MCM_inct->icnt_cycle(); //icnt cycle
-        } else
-        {
-            m_icnt->Advance();
+            MCM_icnt->icnt_cycle();
         }
+        else m_icnt->Advance(); //icnt cycle
         if (g_mod) {
             for (int i = 0; i < GPM_NUM; i++) {
                 for (auto &sm: g_sm[i]) {
@@ -165,9 +169,13 @@ void streaming_multiprocessor::sm_cycle() {
     }
     m_queue_sm_to_l1_busy.reset();
 
+//    auto *mf = (g_mod) ? (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id) :
+//            (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     mem_fetch *mf;
     if (g_mod) {
-        mf = (mem_fetch *) m_gpu->MCM_inct->Pop(m_sm_id);
+        mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
+        if (mf) printf(" _to_sm : %d\n", mf->m_sm_id);
+//        else printf(" _to_sm : NULL\n");
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     }

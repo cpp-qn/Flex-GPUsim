@@ -11,6 +11,8 @@
 #include <vector>
 #include "crossbar_latency_queue.h"
 #include "mem_fetch.h"
+#include <deque>
+#include "config_reader.h"
 
 enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1, BYPASS_NET = 2 };
 
@@ -52,7 +54,8 @@ public:
                 std::vector<std::queue<Packet>> &in_buffers,
                 std::vector<std::queue<Packet>> &out_buffers,
                 std::vector<std::queue<Packet>> &out_buffers_next,
-                std::vector<std::queue<Packet>> &out_buffers_last);
+                std::vector<std::queue<Packet>> &out_buffers_last,
+                std::vector<std::vector<bool>>  &issued_list);
     ~xbar_router();
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
@@ -74,11 +77,12 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers;      // 0
     std::vector<std::queue<Packet>>& _out_buffers_next; // 1
     std::vector<std::queue<Packet>>& _out_buffers_last; // 2
+    std::vector<std::vector<bool>>& _issued_list;
     std::vector<std::vector<std::vector<int>>> path_list = {
-            {{0}, {1}, {2,1}, {3}},
-            {{0}, {1}, {2}, {3,2}},
-            {{0,3}, {1}, {2}, {3}}, //2 -> 0 , 2 -> 1, 2 -> 2, 2 -> 3
-            {{0}, {1,0}, {2}, {3}}
+            {{0}, {1,1}, {2,2,1}, {3,3}},
+            {{0,0}, {1}, {2,2}, {3,3,2}},
+            {{0,0,3}, {1,1}, {2}, {3,2}}, //2 -> 0 , 2 -> 1, 2 -> 2, 2 -> 3
+            {{0,0}, {1,1,0}, {2,2}, {3}}
     };
 
 //protected:
@@ -106,7 +110,8 @@ public:
                 std::vector<std::queue<Packet>> &in_buffers,
                 std::vector<std::queue<Packet>> &out_buffers_to_sm,
                 std::vector<std::queue<Packet>> &out_buffers_to_l2,
-                std::vector<std::queue<Packet>> &out_buffers_bybass);
+                std::vector<std::queue<Packet>> &out_buffers_bybass,
+                std::vector<std::vector<bool>>  &issued_list);
 
     ~xbar_bypass_router() = default;//默认
     friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
@@ -131,6 +136,7 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_to_sm;  // 0
     std::vector<std::queue<Packet>>& _out_buffers_to_l2;  // 1
     std::vector<std::queue<Packet>>& _out_buffers_bybass; // 2
+    std::vector<std::vector<bool>>& _issued_list;
 }; //一个是内部转发，一个是块间转发
 
 class LocalInterconnect {
@@ -149,7 +155,18 @@ public:
     void Advance();
     bool Busy() const;
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
-
+    std::vector<xbar_router*> getNet()
+    {
+        return net;
+    }
+    std::vector<std::vector<std::queue<Packet> > > getInbuffersList() //减少调用这些接口
+    {
+        return in_buffers_list;
+    }
+    std::vector<std::vector<std::queue<Packet> > > getOutbuffersList()
+    {
+        return out_buffers_list;
+    }
     bool in_buffers_list_full(int buffer_rank, int node_rank, int buffer_size); //判断是否已满,是返回true
     void in_buffers_list_push(int buffer_rank, int node_rank, const Packet& cnt);
     void in_buffers_list_pop(int buffer_rank, int node_rank);
@@ -172,18 +189,20 @@ protected:
     std::vector<xbar_bypass_router*> bypass_net;
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
+    std::vector<std::vector<bool>> issued_list;
 };
+
+//class crossbar_latency_queue;
 
 class MCM_icnt { //初始化函数
 public:
-    MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string,
-             int> //类型转换
+    MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string, int>
             & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {
         n_subnets = m_inct_config.subnets;
         m_icnts.resize(gpm_num);
         for (int i = 0; i < gpm_num; i++) {
             m_icnts[i] = LocalInterconnect::New(m_inct_config);
-            m_icnts[i]->CreateInterconnect(this->n_shader, this->n_mem, i, this->gpm_num);
+            m_icnts[i]->CreateInterconnect(n_shader, n_mem, i, gpm_num);
         }
         m_icnt_latency_queues.resize(2);
         m_icnt_latency_queues[0].resize(gpm_num);
@@ -194,6 +213,7 @@ public:
             m_icnt_latency_queues[1][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
         }
     }
+    ~MCM_icnt();
     // 必须通过参数列表初始化 //const&
     //void Init();
     void icnt_cycle();
