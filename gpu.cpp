@@ -20,31 +20,31 @@ void gpu::gpu_cycle() {
         sm_active = false;
         gpu_sim_cycles += 1;
         printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
-        if (gpu_sim_cycles >= 880) {
-            for (int i = 0; i < 68; i++) {
-                printf("sm_%2d_push: %3d :: %d :l2_pop\n", i, data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
-            }
-            printf("int router::sm_11_push = %d;\n"
-                   "int router::sm_11_push_local = %d;\n"
-                   "int router::sm_11_push_forward_next = %d;\n"
-                   "int router::sm_11_push_forward_last = %d;\n"
-                   "int router::icnt_0_forward_sm_11 = %d;\n"
-                   "int router::icnt_2_forward_sm_11 = %d;\n\n",
-                   router::sm_11_push,
-                   router::sm_11_push_local,
-                   router::sm_11_push_forward_next,
-                   router::sm_11_push_forward_last,
-                   router::icnt_0_forward_sm_11,
-                   router::icnt_2_forward_sm_11);
-            for (auto x : router::sm_11_to_id) {
-                printf("11 -> %d\n", x);
-            }
-            printf("\n");
-            for (int i = 0; i < 68; i++) {
-                printf("icnt_1_bypass: %2d : num = %d\n", i, router::icnt_1_bypass_sms_num[i]);
-            }
-            abort();
-        }
+//        if (gpu_sim_cycles >= 880) {
+//            for (int i = 0; i < 68; i++) {
+//                printf("sm_%2d_push: %3d :: %d :l2_pop\n", i, data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
+//            }
+//            printf("int router::sm_11_push = %d;\n"
+//                   "int router::sm_11_push_local = %d;\n"
+//                   "int router::sm_11_push_forward_next = %d;\n"
+//                   "int router::sm_11_push_forward_last = %d;\n"
+//                   "int router::icnt_0_forward_sm_11 = %d;\n"
+//                   "int router::icnt_2_forward_sm_11 = %d;\n\n",
+//                   router::sm_11_push,
+//                   router::sm_11_push_local,
+//                   router::sm_11_push_forward_next,
+//                   router::sm_11_push_forward_last,
+//                   router::icnt_0_forward_sm_11,
+//                   router::icnt_2_forward_sm_11);
+//            for (auto x : router::sm_11_to_id) {
+//                printf("11 -> %d\n", x);
+//            }
+//            printf("\n");
+//            for (int i = 0; i < 68; i++) {
+//                printf("icnt_1_bypass: %2d : num = %d\n", i, router::icnt_1_bypass_sms_num[i]);
+//            }
+//            abort();
+//        }
         if(g_mod) {
             for (int i = 0; i < GPM_NUM; i++) {
                 g_memory_partition[i]->memory_partition_cycle(gpu_sim_cycles);

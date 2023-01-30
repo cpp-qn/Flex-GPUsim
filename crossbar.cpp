@@ -170,8 +170,10 @@ void xbar_router::RR_Advance() {
 }
 
 bool xbar_router::Busy() const { //为什么这样判断
-    for (unsigned i = 0; i < total_nodes; ++i) {
+    for (unsigned i = 0; i < gpm_n_shader; ++i) {
         if (!_in_buffers[i].empty()) return true;
+    }
+    for (unsigned i = 0; i < gpm_n_mem; ++i) {
         if (!_out_buffers[i].empty()) return true;
     }
     return false;

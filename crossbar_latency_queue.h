@@ -20,12 +20,9 @@ public:
     (n_shader), n_mem(n_mem)//传入对应的元素
     {
         crossbar_configs = crossbar_config;//读入数据
-//        bank = crossbar_configs["bank"];
-//        latency = crossbar_configs["latency"];
-//        buffer_size = crossbar_configs["buffer_size"];
-        bank = 4;
-        latency = 6;
-        buffer_size = 512;
+        bank = crossbar_configs["crossbar_bank"];
+        latency = crossbar_configs["crossbar_latency"];
+        buffer_size = crossbar_configs["cross_bar_buffer_size"];
         crossbar_latency_queues.resize(bank);
         for (auto &deque : crossbar_latency_queues)
         {
