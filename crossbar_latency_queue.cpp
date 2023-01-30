@@ -57,7 +57,7 @@ void crossbar_latency_queue::crossbar_latency_queue_cycle(LocalInterconnect& out
     }
     while (cnt_out < bank)
     {
-        if (!out_crossbar.in_buffers_list_empty(out_buffer, next_node_out))
+        if (!out_crossbar.out_buffers_list_empty(out_buffer, next_node_out))
         {
             vacant_out = 0;
             auto *mf = new Packet(out_crossbar.out_buffers_list_probe(out_buffer, next_node_out));

@@ -147,8 +147,10 @@ void xbar_router::RR_Advance() { //主要是转发in_buffers到out_buffers
 }
 
 bool xbar_router::Busy() const { //为什么这样判断
-    for (unsigned i = 0; i < total_nodes; ++i) {
+    for (unsigned i = 0; i < gpm_n_shader; ++i) {
         if (!_in_buffers[i].empty()) return true;
+    }
+    for (unsigned i = 0; i < gpm_n_mem; ++i) {
         if (!_out_buffers[i].empty()) return true;
     }
     return false;
@@ -380,7 +382,7 @@ void LocalInterconnect::CreateInterconnect(unsigned m_n_shader,
     gpm_id = m_gpm_id;
     gpm_n_shader = m_n_shader / m_gpm_num;
     gpm_n_mem = m_n_mem / m_gpm_num;
-    connect_buffer_width = n_shader + m_n_mem; // gpm_n_shader + gpm_n_mem;
+    connect_buffer_width = n_shader + n_mem; // gpm_n_shader + gpm_n_mem;
     CreateBuffers();
     issued_list.clear();
     for (unsigned i = 0; i < 4; ++i) {
