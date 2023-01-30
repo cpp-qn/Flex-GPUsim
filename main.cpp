@@ -31,8 +31,8 @@ int main() {
 void *sim_gpu(void *thread_arg) {
     int kernel_id = *((int *) thread_arg);
 //    std::string benchmark = "b+tree";
-//    std::string benchmark = "conv3d";
-    std::string benchmark = "vectorAdd";
+    std::string benchmark = "conv3d";
+//    std::string benchmark = "vectorAdd";
     std::string trace_path = "../benchmarks/" + benchmark + "/traces";
 
     std::ifstream file_sass(trace_path + "/kernel-" + std::to_string(kernel_id) + ".sass");

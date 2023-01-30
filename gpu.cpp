@@ -20,7 +20,7 @@ void gpu::gpu_cycle() {
         sm_active = false;
         gpu_sim_cycles += 1;
         printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
-        if (gpu_sim_cycles >= 1300) {
+        if (gpu_sim_cycles >= 13000) {
             for (int i = 0; i < 68; i++) {
                 printf("sm_push:%d  ::  %d:l2_pop\n", data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
             }

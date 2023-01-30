@@ -9,7 +9,7 @@
 #include <vector>
 #include <deque>
 #include "mem_fetch.h"
-#include "crossbar.h"
+//#include "crossbar.h"
 #include "config_reader.h"
 
 class LocalInterconnect;
@@ -20,9 +20,10 @@ public:
     (n_shader), n_mem(n_mem)//传入对应的元素
     {
         crossbar_configs = crossbar_config;//读入数据
-        bank = crossbar_configs["bank"];
-        latency = crossbar_configs["latency"];
-        buffer_size = crossbar_configs["buffer_size"];
+        bank = crossbar_configs["crossbar_bank"];
+        printf("%d\n", bank);
+        latency = crossbar_configs["crossbar_latency"];
+        buffer_size = crossbar_configs["crossbar_buffer_size"];
         crossbar_latency_queues.resize(bank);
         for (auto &deque : crossbar_latency_queues)
         {
