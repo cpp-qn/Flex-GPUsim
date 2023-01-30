@@ -28,7 +28,16 @@ struct inct_config {
 
 class router {
 public:
+    static int sm_11_push; // in icnt_1
+    static int sm_11_push_local;
+    static int sm_11_push_forward_next;
+    static int sm_11_push_forward_last;
 
+    static int icnt_0_forward_sm_11;
+    static int icnt_2_forward_sm_11;
+
+    static std::vector<int> sm_11_to_id;
+    static int icnt_1_bypass_sms_num[68];
 protected:
     unsigned _n_shader, _n_mem, total_nodes;
     unsigned _gpm_num, gpm_n_shader, gpm_n_mem;

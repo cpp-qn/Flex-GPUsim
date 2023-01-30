@@ -3,7 +3,14 @@
 //
 
 #include "crossbar.h"
-
+int router::sm_11_push = 0; // in icnt_1
+int router::sm_11_push_local = 0;
+int router::sm_11_push_forward_next = 0;
+int router::sm_11_push_forward_last = 0;
+int router::icnt_0_forward_sm_11 = 0;
+int router::icnt_2_forward_sm_11 = 0;
+std::vector<int> router::sm_11_to_id;
+int router::icnt_1_bypass_sms_num[68] = {0};
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -117,6 +124,10 @@ void xbar_router::RR_Advance() {
         if (!_in_buffers[node_id].empty()) {
             active = true;
             Packet _packet = _in_buffers[node_id].front();
+            //
+            if (((mem_fetch*)_packet.data)->m_sm_id == 11) {
+                //
+            }
             make_path(_packet);
 //            unsigned _packet_out_id = get_dst_GPM(_packet.output_deviceID);
             if (_packet.path.empty()) {}; //todo something? not good to put the defines(but)here
@@ -126,6 +137,14 @@ void xbar_router::RR_Advance() {
             auto* out_buffers = get_out_buffers(_packet.output_deviceID,
                                               _packet.path.front(), m_out_buffers_num);
             _packet.path.pop();
+            //
+            if (((mem_fetch*)_packet.data)->m_sm_id == 11) {
+                sm_11_push++;
+                if (out_buffers_num == 0) sm_11_push_local++;
+                if (out_buffers_num == 1) sm_11_push_forward_next++;
+                if (out_buffers_num == 2) sm_11_push_forward_last++;
+                sm_11_to_id.push_back(_packet.output_deviceID);
+            }
             //
             int id_in_out_buffers =
                     get_id_in_out_buffers(out_buffers_num, _packet.output_deviceID);
@@ -286,6 +305,14 @@ void xbar_bypass_router::RR_Forward_Advance() {
             active = true;
             Packet _packet = _in_buffers[node_id].front();
             if (_packet.path.empty()) {}; //todo something? not good to put the defines(but)here
+            //
+            if (((mem_fetch*)_packet.data)->m_sm_id == 11) {
+                if (_gpm_id == 0) icnt_0_forward_sm_11++;
+                if (_gpm_id == 2) icnt_2_forward_sm_11++;
+            }
+            if (_gpm_id == 1) {
+                icnt_1_bypass_sms_num[((mem_fetch*)_packet.data)->m_sm_id]++;
+            }
             //
             int out_buffers_num = 0;
             int * m_out_buffers_num = &out_buffers_num;
