@@ -20,7 +20,7 @@ void gpu::gpu_cycle() {
         sm_active = false;
         gpu_sim_cycles += 1;
         printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
-//        if (gpu_sim_cycles >= 880) {
+//        if (gpu_sim_cycles >= 4800) {
 //            for (int i = 0; i < 68; i++) {
 //                printf("sm_%2d_push: %3d :: %d :l2_pop\n", i, data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
 //            }
@@ -59,6 +59,7 @@ void gpu::gpu_cycle() {
         else m_icnt->Advance(); //icnt cycle
         if (g_mod) {
             for (int i = 0; i < GPM_NUM; i++) {
+                int cnt = 0;
                 for (auto &sm: g_sm[i]) {
                     sm->sm_cycle();
                     total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
@@ -66,6 +67,7 @@ void gpu::gpu_cycle() {
                     if (sm->sm_active()) {
                         sm_active = true;// there is active sm
                     }
+                    cnt++;
                 }
             }
         }
@@ -173,10 +175,9 @@ void gpu::gpu_cycle() {
     printf("l2_wr_hit:%d\n", l2_wr_hit);
 //    printf("l2_hit_rate:%f\n", (float)(l2_rd_hit + l2_wr_hit) / (float)(l2_wr_sector + l2_rd_sector));
     printf("####################################\n");
-    for (int i = 0; i < std::stoi(m_gpu_configs.m_gpu_config["mem_num"]); i++) {
-        printf("l2_use:%d : %d\n", i, l2_data_cache::g_l2_list[i]);
-    }
-
+//    for (int i = 0; i < std::stoi(m_gpu_configs.m_gpu_config["mem_num"]); i++) {
+//        printf("l2_use:%d : %d\n", i, l2_data_cache::g_l2_list[i]);
+//    }
 }
 
 
@@ -193,8 +194,14 @@ void streaming_multiprocessor::sm_cycle() {
     mem_fetch *mf;
     if (g_mod) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
-        if (mf) printf(" _to_sm : %d\n", mf->m_sm_id);
+//        if (mf) printf(" _to_sm : %d\n", mf->m_sm_id);
 //        else printf(" _to_sm : NULL\n");
+        if (mf && mf->m_sm_id == 66 && mf->m_src_block_id == 66 && m_sm_id == 49) {
+            printf("pop_wrong_49! : %llu\n", mf->m_sector_address);
+            if (mf->m_sector_address == 140209114522880) {
+                printf("hey there!\n");
+            }
+        }
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     }
@@ -509,6 +516,9 @@ void streaming_multiprocessor::del_inactive_block() {
         if (!((*it)->is_active(cycles))) {
             auto tmp = it;
             it = block_vec.erase(tmp);
+            if (m_sm_id == 49 && (*tmp)->m_block_id == 66) { //todo delete this
+                printf("here!\n");
+            }
         } else {
             it++;
         }
@@ -766,7 +776,9 @@ void gpu::first_spawn_block() {
                                                block.second->m_block_id);
                 g_sm[part_id][sm_per_part_id]->block_vec.push_back(block.second);
                 g_sm[part_id][sm_per_part_id]->is_active = true;
-
+//                if (index == 49 && block.second->m_block_id == 66) { //todo delete this
+//                    printf("here!\n");
+//                }
                 m_active_kernel->block_pointer++;
                 index++;
                 index %= active_sms;
@@ -815,6 +827,9 @@ void sm_unit::unit_cycle(int cycles) {
     auto *mf = new mem_fetch(sm_id, m_access_type, m_address, m_sector_mask, m_space,
                              m_is_atomic, m_gen_time, m_src_block_id, m_src_warp_id,
                              m_completion_index);
+//    if (sm_id == 49) { // todo delete this  && m_src_block_id == 66
+//        printf("get it! m_src_block_id == %d\n", m_src_block_id);
+//    }
     mem_fetch_point++;
 //    std::cout<<m_src_block_id<<" "<<m_src_warp_id<<" "<<m_address<<" "<<m_sector_mask<<std::endl;
     int bank_id = (int)l1_bank_hash(mf);

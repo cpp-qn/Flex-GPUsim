@@ -385,6 +385,12 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
         it->second -= 1;
         if(it->second<=0){
             if (g_mod) {
+                if (it->first->m_sm_id == 66 && it->first->m_src_block_id == 66) { // todo delete
+                    printf("push_at_66!!! : %llu\n", it->first->m_sector_address);
+                    if (it->first->m_sector_address == 140209114522880) {
+                        printf("hey u!!!!!!!!!!!!!!!!!!!!!!!!!!\n");
+                    }
+                }
                 m_gpu->MCM_icnt->Push(m_device_id, it->first->m_sm_id, it->first, it->first->m_packet_size);
             } else {
                 m_gpu->m_icnt->Push(m_device_id, it->first->m_sm_id, it->first, it->first->m_packet_size);
@@ -408,7 +414,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_device_id);
         if (mf) {
             l2_pop_list[mf->m_sm_id]++;
-            printf(" _to_L2_from : %d\n", mf->m_sm_id);
+//            printf(" _to_L2_from : %d\n", mf->m_sm_id);
         }
 //        else printf(" _to_L2_from : NULL\n");
     } else {

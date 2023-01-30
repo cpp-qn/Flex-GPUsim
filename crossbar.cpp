@@ -125,12 +125,20 @@ void xbar_router::RR_Advance() {
             active = true;
             Packet _packet = _in_buffers[node_id].front();
             //
-            if (((mem_fetch*)_packet.data)->m_sm_id == 11) {
-                //
+            mem_fetch* mf = ((mem_fetch*)_packet.data);
+            if (mf->m_sector_address == 140209114522880) {
+                printf("mother fucker!\n");
+                printf("mf->m_sm_id == %d\nmf->m_src_block_id == %d\nnode_id == %d\n", mf->m_sm_id, mf->m_src_block_id, node_id);
             }
+//            if (mf && mf->m_sm_id == 66 && mf->m_src_block_id == 66 && node_id == 49) {
+//                printf("getin_xbar_now! : %llu\n", mf->m_sector_address);
+//                if (mf->m_sector_address == 140209114522880) {
+//                    printf("mother fucker!\n");
+//                }
+//            }
             make_path(_packet);
 //            unsigned _packet_out_id = get_dst_GPM(_packet.output_deviceID);
-            if (_packet.path.empty()) {}; //todo something? not good to put the defines(but)here
+//            if (_packet.path.empty()) {}; //todo something? not good to put the defines(but)here
             //
             int out_buffers_num = 0;
             int * m_out_buffers_num = &out_buffers_num;
@@ -515,7 +523,7 @@ void* LocalInterconnect::Pop(unsigned output_deviceID) {
 
 void LocalInterconnect::Advance() {
     for (auto& issued : issued_list) {
-        int len = issued.size();
+        unsigned len = issued.size();
         for (int i = 0; i < len; i++) {
             issued[i] = false;
         }
@@ -523,7 +531,7 @@ void LocalInterconnect::Advance() {
     for (unsigned i = 0; i < n_subnets; ++i) {
         net[i]->Advance();
     }
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < 2; ++i) { // todo
         bypass_net[i]->Advance();
     }
 }
@@ -538,9 +546,9 @@ bool LocalInterconnect::Busy() const { // todo 这个有没有用 ? 要是没用
 bool LocalInterconnect::HasBuffer(unsigned deviceID, unsigned int size) const {
     bool has_buffer = false;
     if ((n_subnets > 1) && deviceID >= n_shader)  // deviceID is memory node
-        has_buffer = net[REPLY_NET]->Has_Buffer_In((deviceID-n_shader) % gpm_n_mem, 1);
+        has_buffer = net[REPLY_NET]->Has_Buffer_In((deviceID-n_shader) % gpm_n_mem, 1); // size ?
     else
-        has_buffer = net[REQ_NET]->Has_Buffer_In(deviceID % gpm_n_shader, 1);
+        has_buffer = net[REQ_NET]->Has_Buffer_In(deviceID % gpm_n_shader, 1); // size ?
     return has_buffer;
 }
 
@@ -621,8 +629,8 @@ bool MCM_icnt::HasBuffer(unsigned int deviceID, unsigned int size) const {
 }
 
 int MCM_icnt::get_gpm_num (unsigned int output_deviceID) const {
-    int gpm_n_shader = (gpm_n_shader / gpm_num);
-    int gpm_n_mem = (gpm_n_mem / gpm_num);
+    int gpm_n_shader = (n_shader / gpm_num);
+    int gpm_n_mem = (n_mem / gpm_num);
     if (output_deviceID >= 0+gpm_n_shader*0 && output_deviceID < gpm_n_shader*0+gpm_n_shader ||
         output_deviceID >= n_shader+gpm_n_mem*0+0 && output_deviceID < n_shader+gpm_n_mem*0+gpm_n_mem) {
         return 0;
