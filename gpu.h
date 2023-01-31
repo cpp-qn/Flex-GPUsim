@@ -52,8 +52,8 @@ public:
         g_icnt_config.out_buffer_limit = 512;
         g_icnt_config.subnets = 2;
         g_icnt_config.arbiter_algo = NAIVE_RR;
-        MCM_icnt = new class MCM_icnt(g_icnt_config, stoi(m_gpu_configs.m_gpu_config["sm_num"]), stoi(m_gpu_configs
-        .m_gpu_config["mem_num"]), stoi(m_gpu_configs.m_gpu_config["gpm_num"]), m_gpu_configs.crossbar_config); //初始化
+        MCM_icnt = new class MCM_icnt::MCM_icnt(g_icnt_config, stoi(m_gpu_configs.m_gpu_config["sm_num"]), stoi
+                (m_gpu_configs.m_gpu_config["mem_num"]), stoi(m_gpu_configs.m_gpu_config["gpm_num"]), m_gpu_configs.crossbar_config); //初始化
     }
 
 

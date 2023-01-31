@@ -68,7 +68,7 @@ public:
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
     void make_path(Packet &packet);
     std::vector<std::queue<Packet>>* get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num);
-    int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
+    unsigned get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
     void RR_Advance(); //这个是核心
@@ -79,10 +79,10 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_last; // 2
     std::vector<std::vector<bool>>& _issued_list;
     std::vector<std::vector<std::vector<int>>> path_list = {
-            {{0}, {1,1}, {2,2,1}, {3,3}},
-            {{0,0}, {1}, {2,2}, {3,3,2}},
-            {{0,0,3}, {1,1}, {2}, {3,2}}, //2 -> 0 , 2 -> 1, 2 -> 2, 2 -> 3
-            {{0,0}, {1,1,0}, {2,2}, {3}}
+            {{0}, {1,1}, {2,2,1}, {3,3}}, // 0
+            {{0,0}, {1}, {2,2}, {3,3,2}}, // 1
+            {{0,0,3}, {1,1}, {2}, {3,3}}, // 2 //有bug
+            {{0,0}, {1,1,0}, {2,2}, {3}}  // 3
     };
 
 //protected:
@@ -125,7 +125,7 @@ public:
 //    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
 //    void make_path(Packet &packet);
     std::vector<std::queue<Packet>>* get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num);
-    int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
+    unsigned get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
     void RR_Forward_Advance();
@@ -198,6 +198,8 @@ class MCM_icnt { //初始化函数
 public:
     MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string, int>
             & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {
+        gpm_n_mem = n_mem / gpm_num;
+        gpm_n_shader = n_shader / gpm_num;
         n_subnets = m_inct_config.subnets;
         m_icnts.resize(gpm_num);
         for (int i = 0; i < gpm_num; i++) {
@@ -224,12 +226,13 @@ public:
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
     void* Pop(unsigned output_deviceID); //开始修改
-    int get_gpm_num (unsigned output_deviceID) const;
+    unsigned get_gpm_num (unsigned output_deviceID) const;
 protected:
     std::vector<LocalInterconnect*> m_icnts;
     std::vector<std::vector<crossbar_latency_queue*> > m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
+    unsigned gpm_n_shader, gpm_n_mem;
     unsigned n_subnets;
     unsigned gpm_num;
 };

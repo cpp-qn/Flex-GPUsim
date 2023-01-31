@@ -63,7 +63,7 @@ void crossbar_latency_queue::crossbar_latency_queue_cycle(LocalInterconnect& out
             auto *mf = new Packet(out_crossbar.out_buffers_list_probe(out_buffer, next_node_out));
             if (crossbar_latency_queues[cnt_out][latency - 1] == nullptr) //如果是空
             {
-                printf("time is %d arrived %d %d\n", time, *(int *) (mf->data), mf->output_deviceID);
+//                printf("time is %d arrived %d %d\n", time, *(int *) (mf->data), mf->output_deviceID);
                 crossbar_latency_queues[cnt_out][latency - 1] = mf;
                 out_crossbar.out_buffers_list_pop(out_buffer, next_node_out); //先probe
 

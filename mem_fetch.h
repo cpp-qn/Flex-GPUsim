@@ -74,7 +74,7 @@ public:
 
         chip = addr_for_chip;
         bk = (addr & BANk_MASK) >> ADDR_BANK_S;
-        return (int)(chip * PARTITION_PER_CHANNEL + (bk & (PARTITION_PER_CHANNEL - 1))) + 68;
+        return (int)(chip * PARTITION_PER_CHANNEL + (bk & (PARTITION_PER_CHANNEL - 1))) + 68; //已修改
     }
 
     unsigned m_sm_id;

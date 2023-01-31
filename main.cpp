@@ -6,6 +6,7 @@
 
 typedef std::chrono::high_resolution_clock Clock;
 
+extern std::string benchmark_path;
 
 void *sim_gpu(void *thread_arg);
 
@@ -31,9 +32,13 @@ int main() {
 void *sim_gpu(void *thread_arg) {
     int kernel_id = *((int *) thread_arg);
 //    std::string benchmark = "b+tree";
-    std::string benchmark = "conv3d";
+//    std::string benchmark = "b+tree";
+//    std::string benchmark = "backprop";
 //    std::string benchmark = "vectorAdd";
-    std::string trace_path = "../benchmarks/" + benchmark + "/traces";
+//    std::string benchmark = "jacobi-2d";
+//    std::string benchmark = "nn";
+    std::string benchmark = "dwt2d";
+    std::string trace_path = benchmark_path + benchmark + "/traces";
 
     std::ifstream file_sass(trace_path + "/kernel-" + std::to_string(kernel_id) + ".sass");
     std::ifstream file_mem(trace_path + "/kernel-" + std::to_string(kernel_id) + ".mem");

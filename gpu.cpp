@@ -11,6 +11,8 @@ bool is_ld_st_inst(const string &opcode);
 
 bool is_ctrl_inst(const string &opcode);
 
+std::string benchmark_path = "E:/Science_research/Flex-GPU-2022_12_22/flex-gpusim/benchmarks/";
+//std::string benchmark_path = "../benchmarks/";
 
 void gpu::gpu_cycle() {
     bool sm_active = true;
@@ -20,12 +22,12 @@ void gpu::gpu_cycle() {
         sm_active = false;
         gpu_sim_cycles += 1;
         printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
-//        if (gpu_sim_cycles >= 13000) {
-//            for (int i = 0; i < 68; i++) {
-//                printf("sm_push:%d  ::  %d:l2_pop\n", data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
-//            }
-//            abort();
-//        }
+        if (gpu_sim_cycles >= 13000) {
+            for (int i = 0; i < 68; i++) {
+                printf("sm_push:%d  ::  %d:l2_pop\n", data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
+            }
+            abort();
+        }
         if(g_mod) {
             for (int i = 0; i < GPM_NUM; i++) {
                 g_memory_partition[i]->memory_partition_cycle(gpu_sim_cycles);
@@ -174,8 +176,11 @@ void streaming_multiprocessor::sm_cycle() {
     mem_fetch *mf;
     if (g_mod) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
-        if (mf) printf(" _to_sm : %d\n", mf->m_sm_id);
+        if (mf)  {
+            //printf(" _to_sm : %d\n", mf->m_sm_id);
+//            printf("block %d, warp %d, completion %d\n", mf->m_src_block_id, mf->m_src_warp_id, mf->m_completion_index);
 //        else printf(" _to_sm : NULL\n");
+        }
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     }
@@ -582,9 +587,9 @@ void gpu::read_trace(int kernel_id, kernel_info &kernelInfo,
     traceReader = new trace_reader(trace_reader(kernel_id));
     kernelInfo = kernel_info();
     if (stoi(m_gpu_configs.m_gpu_config["block_sim_mode"])) {
-        traceReader->read_all_block_sass("../benchmarks/" + active_benchmark + "/traces/", kernelInfo, trace_insts);
+        traceReader->read_all_block_sass(benchmark_path + active_benchmark + "/traces/", kernelInfo, trace_insts);
     } else {
-        traceReader->read_sass("../benchmarks/" + active_benchmark + "/traces/", kernelInfo, trace_insts);
+        traceReader->read_sass(benchmark_path + active_benchmark + "/traces/", kernelInfo, trace_insts);
     }
 }
 
@@ -742,7 +747,7 @@ void gpu::first_spawn_block() {
             unsigned part_id = index / sm_per_part_num;
             unsigned sm_per_part_id = index % sm_per_part_num;
             if (g_sm[part_id][sm_per_part_id]->block_vec.size() < max_blocks) {
-                block.second->load_mem_request("../benchmarks/" + active_benchmark + "/traces/",
+                block.second->load_mem_request(benchmark_path + active_benchmark + "/traces/",
                                                std::stoi(m_gpu_configs.l1_cache_config["l1_cache_line_size"]),
                                                block.second->m_block_id);
                 g_sm[part_id][sm_per_part_id]->block_vec.push_back(block.second);
@@ -755,7 +760,7 @@ void gpu::first_spawn_block() {
         }
         else {
             if (m_sm[index]->block_vec.size() < max_blocks) {
-                block.second->load_mem_request("../benchmarks/" + active_benchmark + "/traces/",
+                block.second->load_mem_request(benchmark_path + active_benchmark + "/traces/",
                                                std::stoi(m_gpu_configs.l1_cache_config["l1_cache_line_size"]),
                                                block.second->m_block_id);
                 m_sm[index]->block_vec.push_back(block.second);

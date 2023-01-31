@@ -408,7 +408,9 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_device_id);
         if (mf) {
             l2_pop_list[mf->m_sm_id]++;
-            printf(" _to_L2_from : %d\n", mf->m_sm_id);
+            //printf(" _to_L2_from : %d\n", mf->m_sm_id);
+//            printf("block %d, warp %d, completion %d\n", mf->m_src_block_id, mf->m_src_warp_id,
+//                    mf->m_completion_index);
         }
 //        else printf(" _to_L2_from : NULL\n");
     } else {
