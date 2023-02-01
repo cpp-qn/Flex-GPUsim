@@ -60,21 +60,21 @@ public:
         return m_access_type; //write true
     }
 
-    int get_mem_sub_partition_id(){
+    int get_mem_sub_partition_id(){ // todo 差点忘改了只因
         //m_sector_address
         //chip
         //bank
         //channel 22
         //partition per channel 2
         new_addr_type addr = m_sector_address;
-        int ADDR_CHIP_S = 10, m_n_channel = 22, BANk_MASK = 0x300, ADDR_BANK_S = 8;
+        int ADDR_CHIP_S = 10, m_n_channel = 64, BANk_MASK = 0x300, ADDR_BANK_S = 8;
         unsigned long long int addr_for_chip;
         unsigned long long int PARTITION_PER_CHANNEL = 2;
         addr_for_chip = (addr >> ADDR_CHIP_S) % m_n_channel;
 
         chip = addr_for_chip;
         bk = (addr & BANk_MASK) >> ADDR_BANK_S;
-        return (int)(chip * PARTITION_PER_CHANNEL + (bk & (PARTITION_PER_CHANNEL - 1))) + 68;
+        return (int)(chip * PARTITION_PER_CHANNEL + (bk & (PARTITION_PER_CHANNEL - 1))) + 256;
     }
 
     unsigned m_sm_id;

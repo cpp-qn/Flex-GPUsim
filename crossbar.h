@@ -28,16 +28,7 @@ struct inct_config {
 
 class router {
 public:
-    static int sm_11_push; // in icnt_1
-    static int sm_11_push_local;
-    static int sm_11_push_forward_next;
-    static int sm_11_push_forward_last;
-
-    static int icnt_0_forward_sm_11;
-    static int icnt_2_forward_sm_11;
-
     static std::vector<int> sm_11_to_id;
-    static int icnt_1_bypass_sms_num[68];
 protected:
     unsigned _n_shader, _n_mem, total_nodes;
     unsigned _gpm_num, gpm_n_shader, gpm_n_mem;
@@ -48,10 +39,7 @@ protected:
     enum Interconnect_type router_type;
     unsigned active_in_buffers, active_out_buffers;
     Arbiteration_type arbit_type;
-
-    friend class LocalInterconnect;
-
-    unsigned new_total_nodes;
+//    friend class LocalInterconnect; todo delete ?
     unsigned connect_buffer_width;
 };
 
@@ -93,22 +81,6 @@ private:
             {{0,0,3}, {1,1}, {2}, {3,3}}, // 2
             {{0,0}, {1,1,0}, {2,2}, {3}}  // 3
     };
-
-//protected:
-//    unsigned _n_shader, _n_mem, total_nodes;
-//    unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
-//    unsigned in_buffer_limit, out_buffer_limit; // todo different out_buffer_limits ?
-//    unsigned next_node_id;       // used for RR arbit
-//    unsigned m_id;
-//    unsigned m_gpm_id, router_id;
-//    enum Interconnect_type router_type;
-//    unsigned active_in_buffers, active_out_buffers;
-//    Arbiteration_type arbit_type;
-//
-//    friend class LocalInterconnect;
-//
-//    unsigned new_total_nodes;
-//    unsigned connect_buffer_width;
 };
 
 class xbar_bypass_router : protected router {
@@ -122,25 +94,17 @@ public:
                 std::vector<std::queue<Packet>> &out_buffers_bybass,
                 std::vector<std::vector<bool>>  &issued_list);
 
-    ~xbar_bypass_router() = default;//默认
-    friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
-              unsigned int size);
-//    void* Pop(unsigned ouput_deviceID);
-    void Advance();
-
-//    bool Busy() const;
+    ~xbar_bypass_router();// = default; // 默认?
+    friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data, unsigned int size);
     friend bool xbar_router::Has_Buffer_In(unsigned input_deviceID, unsigned size);
+
+    void Advance();
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
-//    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
-//    void make_path(Packet &packet);
     std::vector<std::queue<Packet>>* get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num);
     int get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
     void RR_Forward_Advance();
-
-    friend class xbar_router;
-
     std::vector<std::queue<Packet>>& _in_buffers;
     std::vector<std::queue<Packet>>& _out_buffers_to_sm;  // 0
     std::vector<std::queue<Packet>>& _out_buffers_to_l2;  // 1
@@ -199,6 +163,7 @@ protected:
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
     std::vector<std::vector<bool>> issued_list;
+    unsigned status;       // used for Advance arbit
 };
 
 //class crossbar_latency_queue;
@@ -222,6 +187,7 @@ public:
             m_icnt_latency_queues[1][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
         }
     }
+
     ~MCM_icnt();
     // 必须通过参数列表初始化 //const&
     //void Init();

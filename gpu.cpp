@@ -132,6 +132,7 @@ void gpu::gpu_cycle() {
                 if (sm->cycles > 0) {
                     total_sm_cycles += sm->cycles + stg_cycles;
                     total_sm_cycles += stoi(m_gpu_configs.m_gpu_config["kernel_launch_cycles"]);
+//                    printf("sm_%d -> %d\n", sm->m_sm_id, sm->cycles);
                 }
                 l1_rd_sector += sm->m_l1_data_cache->m_read_cache_access_num;
                 l1_rd_hit += sm->m_l1_data_cache->m_load_sector_hit;
@@ -175,8 +176,11 @@ void gpu::gpu_cycle() {
     printf("l2_wr_hit:%d\n", l2_wr_hit);
 //    printf("l2_hit_rate:%f\n", (float)(l2_rd_hit + l2_wr_hit) / (float)(l2_wr_sector + l2_rd_sector));
     printf("####################################\n");
-//    for (int i = 0; i < std::stoi(m_gpu_configs.m_gpu_config["mem_num"]); i++) {
-//        printf("l2_use:%d : %d\n", i, l2_data_cache::g_l2_list[i]);
+    for (int i = 0; i < std::stoi(m_gpu_configs.m_gpu_config["mem_num"]); i++) {
+        printf("l2_use:%2d : %4d\n", i, l2_data_cache::g_l2_list[i]);
+    }
+//    for (int i = 0; i < 68; i++) {
+//        printf("sm_%2d_push: %3d :: %d :l2_pop\n", i, data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
 //    }
 }
 
@@ -196,12 +200,12 @@ void streaming_multiprocessor::sm_cycle() {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
 //        if (mf) printf(" _to_sm : %d\n", mf->m_sm_id);
 //        else printf(" _to_sm : NULL\n");
-        if (mf && mf->m_sm_id == 66 && mf->m_src_block_id == 66 && m_sm_id == 49) {
-            printf("pop_wrong_49! : %llu\n", mf->m_sector_address);
-            if (mf->m_sector_address == 140209114522880) {
-                printf("hey there!\n");
-            }
-        }
+//        if (mf && mf->m_sm_id == 66 && mf->m_src_block_id == 66 && m_sm_id == 49) {
+//            printf("pop_wrong_49! : %llu\n", mf->m_sector_address);
+//            if (mf->m_sector_address == 140209114522880) {
+//                printf("hey there!\n");
+//            }
+//        }
     } else {
         mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
     }
@@ -516,9 +520,9 @@ void streaming_multiprocessor::del_inactive_block() {
         if (!((*it)->is_active(cycles))) {
             auto tmp = it;
             it = block_vec.erase(tmp);
-            if (m_sm_id == 49 && (*tmp)->m_block_id == 66) { //todo delete this
-                printf("here!\n");
-            }
+//            if (m_sm_id == 49 && (*tmp)->m_block_id == 66) { //todo delete this
+//                printf("here!\n");
+//            }
         } else {
             it++;
         }
@@ -577,7 +581,7 @@ void gpu::build_gpu() { //这里新建sm，需要递归向下建立各个模块
                                                   std::stoi(m_gpu_configs.l2_cache_config["l2_m_mshr_max_merge"]),
                                                   true);
     if (g_mod) {
-        int part_num = GPM_NUM;
+        int part_num = GPM_NUM; // todo delete
         int sm_per_part_num = sm_num / part_num;
         g_memory_partition.resize(GPM_NUM);
 //        l2_data_cache::g_l2_list = new std::vector<int>;
@@ -765,6 +769,7 @@ void gpu::first_spawn_block() {
     int sm_num = std::stoi(m_gpu_configs.m_gpu_config["sm_num"]);
 
     int index = 0;
+    int num = m_active_kernel->m_blocks.size();
     for (auto &block: m_active_kernel->m_blocks) {
         if (g_mod) {
             unsigned sm_per_part_num = sm_num / part_num;
