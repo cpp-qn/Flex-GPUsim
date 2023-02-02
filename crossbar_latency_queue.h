@@ -21,7 +21,6 @@ public:
     {
         crossbar_configs = crossbar_config;//读入数据
         bank = crossbar_configs["crossbar_bank"];
-        printf("%d\n", bank);
         latency = crossbar_configs["crossbar_latency"];
         buffer_size = crossbar_configs["crossbar_buffer_size"];
         crossbar_latency_queues.resize(bank);

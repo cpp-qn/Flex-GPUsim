@@ -34,10 +34,10 @@ void *sim_gpu(void *thread_arg) {
 //    std::string benchmark = "b+tree";
 //    std::string benchmark = "b+tree";
 //    std::string benchmark = "backprop";
-//    std::string benchmark = "vectorAdd";
+    std::string benchmark = "vectorAdd";
 //    std::string benchmark = "jacobi-2d";
 //    std::string benchmark = "nn";
-    std::string benchmark = "dwt2d";
+//    std::string benchmark = "dwt2d";
     std::string trace_path = benchmark_path + benchmark + "/traces";
 
     std::ifstream file_sass(trace_path + "/kernel-" + std::to_string(kernel_id) + ".sass");

@@ -18,6 +18,10 @@ enum Interconnect_type { REQ_NET = 0, REPLY_NET = 1, BYPASS_NET = 2 };
 
 enum Arbiteration_type { NAIVE_RR = 0 };
 
+enum Interconnect_buffers_type { SM = 0, L2 = 1, LAST = 2, NEXT = 3 };
+enum xbar_router_out_buffers_type { TO_LOCAL = 0, TO_NEXT = 1, TO_LAST = 2 };
+enum xbar_bypass_router_out_buffers_type { TO_SM = 0, TO_L2 = 1, TO_BYPASS = 2 };
+
 struct inct_config {
     // config for local interconnect
     unsigned in_buffer_limit;
@@ -28,22 +32,20 @@ struct inct_config {
 
 class router {
 public:
-
+    static std::vector<int> sm_11_to_id;
 protected:
     unsigned _n_shader, _n_mem, total_nodes;
     unsigned _gpm_num, gpm_n_shader, gpm_n_mem;
-    unsigned in_buffer_limit, out_buffer_limit; // todo different out_buffer_limits ?
+// 现在分别设为： 4      SM数 / 4     L2数 / 4
+    unsigned in_buffer_limit, out_buffer_limit; // todo different out_buffers has out_buffer_limits ?
     unsigned next_node_id;       // used for RR arbit
     unsigned m_id;
-    unsigned _gpm_id, router_id;
+    unsigned _gpm_id;
     enum Interconnect_type router_type;
     unsigned active_in_buffers, active_out_buffers;
     Arbiteration_type arbit_type;
-
-    friend class LocalInterconnect;
-
-    unsigned new_total_nodes;
-    unsigned connect_buffer_width;
+//    friend class LocalInterconnect; todo delete ?
+    unsigned connect_buffer_width; // 现在暂时设成SM数+L2数
 };
 
 class xbar_router : protected router { //公有继承或者保护类继承
@@ -67,7 +69,7 @@ public:
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
     int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
     void make_path(Packet &packet);
-    std::vector<std::queue<Packet>>* get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num);
+    std::vector<std::queue<Packet>>* get_out_buffers(int next_gpm_id, int* num);
     unsigned get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
@@ -78,28 +80,13 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_next; // 1
     std::vector<std::queue<Packet>>& _out_buffers_last; // 2
     std::vector<std::vector<bool>>& _issued_list;
+    // 上面这几个东西实际都在LocalInterconnect里，传引用进来用
     std::vector<std::vector<std::vector<int>>> path_list = {
             {{0}, {1,1}, {2,2,1}, {3,3}}, // 0
             {{0,0}, {1}, {2,2}, {3,3,2}}, // 1
-            {{0,0,3}, {1,1}, {2}, {3,3}}, // 2 //有bug
+            {{0,0,3}, {1,1}, {2}, {3,3}}, // 2
             {{0,0}, {1,1,0}, {2,2}, {3}}  // 3
     };
-
-//protected:
-//    unsigned _n_shader, _n_mem, total_nodes;
-//    unsigned m_gpm_num, gpm_n_shader, gpm_n_mem;
-//    unsigned in_buffer_limit, out_buffer_limit; // todo different out_buffer_limits ?
-//    unsigned next_node_id;       // used for RR arbit
-//    unsigned m_id;
-//    unsigned m_gpm_id, router_id;
-//    enum Interconnect_type router_type;
-//    unsigned active_in_buffers, active_out_buffers;
-//    Arbiteration_type arbit_type;
-//
-//    friend class LocalInterconnect;
-//
-//    unsigned new_total_nodes;
-//    unsigned connect_buffer_width;
 };
 
 class xbar_bypass_router : protected router {
@@ -113,25 +100,17 @@ public:
                 std::vector<std::queue<Packet>> &out_buffers_bybass,
                 std::vector<std::vector<bool>>  &issued_list);
 
-    ~xbar_bypass_router() = default;//默认
-    friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
-              unsigned int size);
-//    void* Pop(unsigned ouput_deviceID);
-    void Advance();
-
-//    bool Busy() const;
+    ~xbar_bypass_router();// = default; // 默认?
+    friend void xbar_router::Push(unsigned input_deviceID, unsigned output_deviceID, void* data, unsigned int size);
     friend bool xbar_router::Has_Buffer_In(unsigned input_deviceID, unsigned size);
+
+    void Advance();
     bool Has_Buffer_Out(int out_buffers_num, unsigned output_deviceID, unsigned size);
-//    int get_dst_GPM(unsigned output_deviceID); // -> int dst_GPM
-//    void make_path(Packet &packet);
     std::vector<std::queue<Packet>>* get_out_buffers(unsigned output_deviceID, int next_gpm_id, int* num);
     unsigned get_id_in_out_buffers(unsigned out_buffers_num, unsigned output_deviceID);
 
 private:
     void RR_Forward_Advance();
-
-    friend class xbar_router;
-
     std::vector<std::queue<Packet>>& _in_buffers;
     std::vector<std::queue<Packet>>& _out_buffers_to_sm;  // 0
     std::vector<std::queue<Packet>>& _out_buffers_to_l2;  // 1
@@ -177,7 +156,7 @@ public:
     void out_buffers_list_pop(int buffer_rank, int node_rank);
     Packet out_buffers_list_probe(int buffer_rank, int node_rank);
     bool out_buffers_list_empty(int buffer_rank, int node_rank);
-
+    // 张翼翔同志这一大片函数, 我也没细看干啥用的(
 protected:
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
@@ -190,6 +169,7 @@ protected:
     std::vector<std::vector<std::queue<Packet>>> in_buffers_list;
     std::vector<std::vector<std::queue<Packet>>> out_buffers_list;
     std::vector<std::vector<bool>> issued_list;
+    unsigned status;       // used for Advance arbit
 };
 
 //class crossbar_latency_queue;
@@ -198,8 +178,6 @@ class MCM_icnt { //初始化函数
 public:
     MCM_icnt(inct_config& g_icnt_config, unsigned n_shader, unsigned n_mem, unsigned gpm_num, std::map<std::string, int>
             & crossbar_config) : m_inct_config(g_icnt_config), n_shader(n_shader), n_mem(n_mem), gpm_num(gpm_num) {
-        gpm_n_mem = n_mem / gpm_num;
-        gpm_n_shader = n_shader / gpm_num;
         n_subnets = m_inct_config.subnets;
         m_icnts.resize(gpm_num);
         for (int i = 0; i < gpm_num; i++) {
@@ -215,24 +193,24 @@ public:
             m_icnt_latency_queues[1][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
         }
     }
+
     ~MCM_icnt();
     // 必须通过参数列表初始化 //const&
     //void Init();
     void icnt_cycle();
     void icnt_connect_cycle();
     bool HasBuffer(unsigned deviceID, unsigned int size) const;
-//    bool Busy() const; //这个不道有啥用先不管
+//    bool Busy() const; //Busy函数本来就没用过, 先不管(
 
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
-    void* Pop(unsigned output_deviceID); //开始修改
+    void* Pop(unsigned output_deviceID);
     unsigned get_gpm_num (unsigned output_deviceID) const;
 protected:
     std::vector<LocalInterconnect*> m_icnts;
     std::vector<std::vector<crossbar_latency_queue*> > m_icnt_latency_queues; //0:gpm0<->gpm1, 1:gpm1<->gpm2, 以此类推
     const inct_config& m_inct_config;
     unsigned n_shader, n_mem;
-    unsigned gpm_n_shader, gpm_n_mem;
     unsigned n_subnets;
     unsigned gpm_num;
 };
