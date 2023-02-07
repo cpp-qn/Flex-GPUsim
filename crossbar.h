@@ -197,6 +197,8 @@ public:
             m_icnt_latency_queues[0][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
             m_icnt_latency_queues[1][i] = new crossbar_latency_queue(crossbar_config, n_shader, n_mem);
         }
+        gpm_n_shader = n_shader / gpm_num;
+        gpm_n_mem = n_mem / gpm_num;
     }
 
     ~MCM_icnt();

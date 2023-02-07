@@ -193,11 +193,11 @@ std::vector<std::queue<Packet>>* xbar_router::get_out_buffers(int next_gpm_id, i
         *num = TO_LOCAL;
         return (std::vector<std::queue<Packet>>*) &_out_buffers;
     }
-    else if (next_gpm_id - _gpm_id == 1 || _gpm_id == 3 && next_gpm_id == 0) { // to next
+    else if ((next_gpm_id + _gpm_num- _gpm_id) % _gpm_num == 1) { // to next
         *num = TO_NEXT;
         return (std::vector<std::queue<Packet>>*) &_out_buffers_next;
     }
-    else if (_gpm_id - next_gpm_id == 1 || _gpm_id == 0 && next_gpm_id == 3) { // to last
+    else if ((next_gpm_id + _gpm_num - _gpm_id) % _gpm_num == 3) { // to last
         *num = TO_LAST;
         return (std::vector<std::queue<Packet>>*) &_out_buffers_last;
     }
@@ -635,24 +635,16 @@ bool MCM_icnt::HasBuffer(unsigned int deviceID, unsigned int size) const {
 }
 
 unsigned MCM_icnt::get_gpm_num (unsigned int output_deviceID) const {
-    int gpm_n_shader = (n_shader / gpm_num);
-    int gpm_n_mem = (n_mem / gpm_num);
-    if (output_deviceID >= 0 + gpm_n_shader*0 && output_deviceID < gpm_n_shader*0 + gpm_n_shader ||
-        output_deviceID >= n_shader + gpm_n_mem*0 + 0 && output_deviceID < n_shader + gpm_n_mem*0+gpm_n_mem) {
-        return 0;
+    unsigned gpm_rank;
+    if (output_deviceID < n_shader)
+    {
+        //subnet = 0;
+        gpm_rank = (output_deviceID / gpm_n_shader);
+    } else {
+        //subnet = 1;
+        gpm_rank = ((output_deviceID - n_shader) / gpm_n_mem);
     }
-    if (output_deviceID >= 0 + gpm_n_shader*1 && output_deviceID < gpm_n_shader*1 + gpm_n_shader ||
-        output_deviceID >= n_shader + gpm_n_mem*1 + 0 && output_deviceID < n_shader + gpm_n_mem*1+gpm_n_mem) {
-        return 1;
-    } //模拟判断自己是哪个个GPM模块
-    if (output_deviceID >= 0 + gpm_n_shader*2 && output_deviceID < gpm_n_shader*2 + gpm_n_shader ||
-        output_deviceID >= n_shader + gpm_n_mem*2 + 0 && output_deviceID < n_shader + gpm_n_mem*2+gpm_n_mem) {
-        return 2;
-    }
-    if (output_deviceID >= 0 + gpm_n_shader*3 && output_deviceID < gpm_n_shader*3 + gpm_n_shader ||
-        output_deviceID >= n_shader + gpm_n_mem*3 + 0 && output_deviceID < n_shader + gpm_n_mem*3 + gpm_n_mem) {
-        return 3;
-    }
+    return gpm_rank;
 }
 
 void MCM_icnt::icnt_connect_cycle() {
