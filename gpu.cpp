@@ -113,6 +113,7 @@ void gpu::gpu_cycle() {
                 if (sm->cycles > 0) {
                     total_sm_cycles += sm->cycles + stg_cycles;
                     total_sm_cycles += stoi(m_gpu_configs.m_gpu_config["kernel_launch_cycles"]);
+//                    printf("sm_%d -> %d\n", sm->m_sm_id, sm->cycles);
                 }
                 l1_rd_sector += sm->m_l1_data_cache->m_read_cache_access_num;
                 l1_rd_hit += sm->m_l1_data_cache->m_load_sector_hit;
@@ -553,8 +554,7 @@ void gpu::build_gpu() { //这里新建sm，需要递归向下建立各个模块
                                                   std::stoi(m_gpu_configs.l2_cache_config["l2_m_mshr_max_merge"]),
                                                   true);
     if (g_mod) {
-        int part_num = GPM_NUM;
-        int sm_per_part_num = sm_num / part_num;
+        int sm_per_part_num = sm_num / GPM_NUM;
         g_memory_partition.resize(GPM_NUM);
 //        l2_data_cache::g_l2_list = new std::vector<int>;
         for (int i = 0; i < GPM_NUM; i++) {

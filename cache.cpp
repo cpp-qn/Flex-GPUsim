@@ -4,9 +4,11 @@
 
 #include "cache.h"
 #include "gpu.h"
+
 std::vector<int> l2_data_cache::g_l2_list;
-int data_cache::sm_miss_to_l2_list[136] = {0};
-int data_cache::l2_pop_list[136] = {0};
+int data_cache::sm_miss_to_l2_list[256] = {0};
+int data_cache::l2_pop_list[256] = {0};
+
 unsigned int LOGB2(unsigned int v) {
     unsigned int shift;
     unsigned int r;
@@ -355,9 +357,7 @@ void l1_data_cache::m_miss_queue_cycle() {
     if (g_mod) {
         if (m_gpu->MCM_icnt->HasBuffer(sm_id, request_size)) {
             m_gpu->MCM_icnt->Push(sm_id, output_node, mf_next, request_size);
-            //
-            sm_miss_to_l2_list[sm_id]++;
-            //
+            sm_miss_to_l2_list[sm_id]++; // todo for debug
             m_miss_queue.pop();
         }
     } else {
@@ -408,9 +408,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_device_id);
         if (mf) {
             l2_pop_list[mf->m_sm_id]++;
-            //printf(" _to_L2_from : %d\n", mf->m_sm_id);
-//            printf("block %d, warp %d, completion %d\n", mf->m_src_block_id, mf->m_src_warp_id,
-//                    mf->m_completion_index);
+//            printf(" _to_L2_from : %d\n", mf->m_sm_id);
         }
 //        else printf(" _to_L2_from : NULL\n");
     } else {
@@ -419,7 +417,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
     }
     if(mf){
         m_l1_to_l2.push(mf);
-        l2_data_cache::g_l2_list[m_device_id-136]++;
+        l2_data_cache::g_l2_list[m_device_id-256]++;
     }
 
     if(!m_l1_to_l2.empty()){

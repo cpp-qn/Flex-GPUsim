@@ -405,8 +405,8 @@ public:
     int m_store_sector_miss = 0;
     int m_sector_load_to_next = 0;
     int m_sector_store_to_next = 0;
-    static int sm_miss_to_l2_list[136];
-    static int l2_pop_list[136];
+    static int sm_miss_to_l2_list[256];
+    static int l2_pop_list[256];
 };
 
 class l1_data_cache : public data_cache {

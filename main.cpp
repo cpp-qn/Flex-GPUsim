@@ -34,7 +34,7 @@ void *sim_gpu(void *thread_arg) {
 //    std::string benchmark = "b+tree";
     std::string benchmark = "conv3d";
 //    std::string benchmark = "backprop";
-//    std::string benchmark = "vectorAdd";
+    std::string benchmark = "vectorAdd";
 //    std::string benchmark = "jacobi-2d";
 //    std::string benchmark = "jacobi-1d";
 //    std::string benchmark = "nn";
