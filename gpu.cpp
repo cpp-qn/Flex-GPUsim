@@ -29,7 +29,7 @@ void gpu::gpu_cycle() {
             abort();
         }
         if(g_mod) {
-            for (int i = 0; i < GPM_NUM; i++) {
+            for (int i = 0; i < gpm_num; i++) {
                 g_memory_partition[i]->memory_partition_cycle(gpu_sim_cycles);
             }
         }
@@ -41,7 +41,7 @@ void gpu::gpu_cycle() {
         }
         else m_icnt->Advance(); //icnt cycle
         if (g_mod) {
-            for (int i = 0; i < GPM_NUM; i++) {
+            for (int i = 0; i < gpm_num; i++) {
                 for (auto &sm: g_sm[i]) {
                     sm->sm_cycle();
                     total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
@@ -69,7 +69,7 @@ void gpu::gpu_cycle() {
     int stg_cycles = 0;
     int l2_rd_sector = 0, l2_wr_sector = 0, l2_rd_hit = 0, l2_wr_hit = 0;
     if(g_mod) {
-        for (int i = 0; i < GPM_NUM; i++) {
+        for (int i = 0; i < gpm_num; i++) {
             for (auto &l2_cache: g_memory_partition[i]->m_l2_caches) {
                 if (!l2_cache->l2_to_dram.empty()) {
                     for (auto &remaining: l2_cache->l2_to_dram) {
@@ -108,7 +108,7 @@ void gpu::gpu_cycle() {
     int total_sm_cycles = 0, l1_rd_sector = 0, l1_rd_hit = 0, l1_wr_sector = 0, l1_wr_hit = 0;
 
     if (g_mod) {
-        for (int i = 0; i < GPM_NUM; i++) {
+        for (int i = 0; i < gpm_num; i++) {
             for (auto &sm: g_sm[i]) {
                 if (sm->cycles > 0) {
                     total_sm_cycles += sm->cycles + stg_cycles;
@@ -524,7 +524,6 @@ void gpu::init_config() {
 }
 
 void gpu::build_gpu() { //这里新建sm，需要递归向下建立各个模块
-    int sm_num = std::stoi(m_gpu_configs.m_gpu_config["sm_num"]);
     cache_config m_l1_cache_config = cache_config(true, std::stoi(m_gpu_configs.l1_cache_config["l1_cache_n_banks"]),
                                                   std::stoi(m_gpu_configs.l1_cache_config["l1_cache_n_sets"]),
                                                   std::stoi(m_gpu_configs.l1_cache_config["l1_cache_line_size"]),
@@ -553,21 +552,25 @@ void gpu::build_gpu() { //这里新建sm，需要递归向下建立各个模块
                                                   std::stoi(m_gpu_configs.l2_cache_config["l2_m_mshr_entries"]),
                                                   std::stoi(m_gpu_configs.l2_cache_config["l2_m_mshr_max_merge"]),
                                                   true);
+    sm_num = std::stoi(m_gpu_configs.m_gpu_config["sm_num"]);
+    mem_num = std::stoi(m_gpu_configs.m_gpu_config["mem_num"]);
+    gpm_num = std::stoi(m_gpu_configs.m_gpu_config["gpm_num"]);
+    gpm_n_shader = sm_num / gpm_num;
+    gpm_n_mem = mem_num / gpm_num;//四个基本定义
     if (g_mod) {
-        int sm_per_part_num = sm_num / GPM_NUM;
-        g_memory_partition.resize(GPM_NUM);
-//        l2_data_cache::g_l2_list = new std::vector<int>;
-        for (int i = 0; i < GPM_NUM; i++) {
+        g_memory_partition.resize(gpm_num);
+//        l2_data_cache::g_l2_list = new std::vector<int >;
+        for (int i = 0; i < gpm_num; i++) {
             g_memory_partition[i] = new memory_partition(m_l2_cache_config, m_gpu_configs);
             g_memory_partition[i]->init(this, i);
         }
         creat_m_icnts();
-        g_sm.resize(GPM_NUM);
-        for (int sm_id = 0; sm_id < sm_num; sm_id++) {
+        g_sm.resize(gpm_num);
+        for (int sm_id = 0; sm_id < sm_num; ++sm_id) {
             auto *sm = new streaming_multiprocessor(sm_id, m_gpu_configs, m_l1_cache_config);
             sm->init(this);
             //m_sm.push_back(sm);
-            g_sm[sm_id / sm_per_part_num].push_back(sm);
+            g_sm[sm_id / gpm_n_shader].push_back(sm);
         }
     }
     else {
@@ -661,7 +664,7 @@ void gpu::launch_kernel(int kernel_id) {
     m_active_kernel->init_blocks(stoi(m_gpu_configs.m_gpu_config["block_sim_mode"]));
 
     if (g_mod) {
-        for (int i = 0; i < GPM_NUM; i++) {
+        for (int i = 0; i < gpm_num; i++) {
             for (auto &sm: g_sm[i]) {
                 sm->m_active_kernel = m_active_kernel;
             }
@@ -737,15 +740,14 @@ void gpu::first_spawn_block() {
         }
     }
 
-    int part_num = GPM_NUM;
-    int sm_num = std::stoi(m_gpu_configs.m_gpu_config["sm_num"]);
+    //int part_num = gpm_num;
+    //int sm_num = std::stoi(m_gpu_configs.m_gpu_config["sm_num"]);
 
     int index = 0;
     for (auto &block: m_active_kernel->m_blocks) {
         if (g_mod) {
-            unsigned sm_per_part_num = sm_num / part_num;
-            unsigned part_id = index / sm_per_part_num;
-            unsigned sm_per_part_id = index % sm_per_part_num;
+            unsigned part_id = index / gpm_n_shader; //取模
+            unsigned sm_per_part_id = index % gpm_n_shader;
             if (g_sm[part_id][sm_per_part_id]->block_vec.size() < max_blocks) {
                 block.second->load_mem_request(benchmark_path + active_benchmark + "/traces/",
                                                std::stoi(m_gpu_configs.l1_cache_config["l1_cache_line_size"]),

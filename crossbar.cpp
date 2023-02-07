@@ -228,7 +228,7 @@ void xbar_router::make_path_list(int n) {
     {
         for (int j = i; j < n; ++j)
         {
-            if (j - i < (n >> 1))
+            if (((j - i) << 1) < n) //fix
             {
                 path_list[i][j].emplace_back(j);
                 for (int k = j; k > i; --k)
@@ -242,7 +242,7 @@ void xbar_router::make_path_list(int n) {
                     path_list[j][i].emplace_back(k);
                 }
             }
-            else if (j - i == (n >> 1))
+            else if (((j - i) << 1) == n)
             {
                 path_list[i][j].emplace_back(j);
                 for (int k = j; k > i; --k)

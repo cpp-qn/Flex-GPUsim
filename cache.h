@@ -478,13 +478,14 @@ public:
     memory_partition(cache_config &cache_config, gpu_config &gpu_config):
             m_cache_config(cache_config),
             m_gpu_config(gpu_config){
+            gpm_n_mem = std::stoi(m_gpu_config.m_gpu_config["mem_num"]) / std::stoi(m_gpu_config
+                    .m_gpu_config["gpm_num"]);
     }
 
 
     void memory_partition_cycle(int cycles){
         int access_num = 0;
-        int temp = std::stoi(m_gpu_config.m_gpu_config["mem_num"]);
-        for (int i = 0;i < temp/GPM_NUM; i++) {
+        for (int i = 0;i < gpm_n_mem; i++) {
             m_l2_caches[i]->l2_cache_cycle(cycles);
             access_num += m_l2_caches[i]->m_read_cache_access_num;
         }
@@ -492,7 +493,8 @@ public:
     }
 
     cache_config m_cache_config;
-    gpu_config m_gpu_config;
+    gpu_config m_gpu_config; //主gpm设置
+    unsigned gpm_n_mem;
     std::vector<l2_data_cache *> m_l2_caches;
     gpu* m_gpu;
     void init(gpu* gpu, int n);

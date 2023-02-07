@@ -85,7 +85,11 @@ public:
 //    std::vector<int> g_l2_list;
     std::map<int, std::queue<mem_fetch*>> m_queue_l1_to_l2; // bank id: mf
     std::vector<std::pair<mem_fetch*, int>> l2_to_sm; // mf: time
-
+    unsigned sm_num;//n_shader
+    unsigned mem_num;//n_mem
+    unsigned gpm_num;
+    unsigned gpm_n_shader;
+    unsigned gpm_n_mem;
 
 
 private:
