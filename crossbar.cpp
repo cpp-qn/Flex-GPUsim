@@ -160,23 +160,16 @@ bool xbar_router::Busy() const {
 }
 
 int xbar_router::get_dst_GPM(unsigned output_deviceID) {
-    if (output_deviceID >= 0 + gpm_n_shader*0 && output_deviceID < gpm_n_shader*0 + gpm_n_shader ||
-        output_deviceID >= _n_shader+gpm_n_mem*0 + 0 && output_deviceID < _n_shader+gpm_n_mem*0 + gpm_n_mem) {
-        return 0;
+    unsigned gpm_rank;
+    if (output_deviceID < _n_shader)
+    {
+        //subnet = 0;
+        gpm_rank = (output_deviceID / gpm_n_shader);
+    } else {
+        //subnet = 1;
+        gpm_rank = ((output_deviceID - _n_shader) / gpm_n_mem);
     }
-    if (output_deviceID >= 0 + gpm_n_shader*1 && output_deviceID < gpm_n_shader*1 + gpm_n_shader ||
-        output_deviceID >= _n_shader+gpm_n_mem*1 + 0 && output_deviceID < _n_shader+gpm_n_mem*1 + gpm_n_mem) {
-        return 1;
-    }
-    if (output_deviceID >= 0 + gpm_n_shader*2 && output_deviceID < gpm_n_shader*2 + gpm_n_shader ||
-        output_deviceID >= _n_shader+gpm_n_mem*2 + 0 && output_deviceID < _n_shader+gpm_n_mem*2 + gpm_n_mem) {
-        return 2;
-    }
-    if (output_deviceID >= 0 + gpm_n_shader*3 && output_deviceID < gpm_n_shader*3 + gpm_n_shader ||
-        output_deviceID >= _n_shader+gpm_n_mem*3 + 0 && output_deviceID < _n_shader+gpm_n_mem*3 + gpm_n_mem) {
-        return 3;
-    }
-    return -1;
+    return gpm_rank;
 }
 
 void xbar_router::make_path(Packet &packet) {
@@ -197,7 +190,7 @@ std::vector<std::queue<Packet>>* xbar_router::get_out_buffers(int next_gpm_id, i
         *num = TO_NEXT;
         return (std::vector<std::queue<Packet>>*) &_out_buffers_next;
     }
-    else if ((next_gpm_id + _gpm_num - _gpm_id) % _gpm_num == 3) { // to last
+    else if ((_gpm_id + _gpm_num - next_gpm_id) % _gpm_num == 1) { // to last
         *num = TO_LAST;
         return (std::vector<std::queue<Packet>>*) &_out_buffers_last;
     }
