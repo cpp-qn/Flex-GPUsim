@@ -57,6 +57,7 @@ public:
                 std::vector<std::queue<Packet>> &out_buffers_last,
                 std::vector<std::vector<bool>>  &issued_list);
     ~xbar_router();
+    void make_path_list(int n);
     void Push(unsigned input_deviceID, unsigned output_deviceID, void* data,
               unsigned int size);
     void* Pop(unsigned ouput_deviceID);
@@ -78,12 +79,13 @@ private:
     std::vector<std::queue<Packet>>& _out_buffers_next; // 1
     std::vector<std::queue<Packet>>& _out_buffers_last; // 2
     std::vector<std::vector<bool>>& _issued_list;
-    std::vector<std::vector<std::vector<int>>> path_list = {
-            {{0}, {1,1}, {2,2,1}, {3,3}}, // 0
-            {{0,0}, {1}, {2,2}, {3,3,2}}, // 1
-            {{0,0,3}, {1,1}, {2}, {3,3}}, // 2 //有bug
-            {{0,0}, {1,1,0}, {2,2}, {3}}  // 3
-    };
+//    std::vector<std::vector<std::vector<int>>> path_list = {
+//            {{0}, {1,1}, {2,2,1}, {3,3}}, // 0
+//            {{0,0}, {1}, {2,2}, {3,3,2}}, // 1
+//            {{0,0,3}, {1,1}, {2}, {3,3}}, // 2 //有bug
+//            {{0,0}, {1,1,0}, {2,2}, {3}}  // 3
+//    };
+    std::vector<std::vector<std::vector<int>>> path_list;
 
 //protected:
 //    unsigned _n_shader, _n_mem, total_nodes;

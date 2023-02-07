@@ -33,9 +33,9 @@ public:
     void build_gpu();
 
     void creat_icnt(int i){
-        g_icnt_config.in_buffer_limit = 512;
-        g_icnt_config.out_buffer_limit = 512;
-        g_icnt_config.subnets = 2;
+        g_icnt_config.in_buffer_limit = m_gpu_configs.crossbar_config["crossbar_buffer_size"];
+        g_icnt_config.out_buffer_limit = m_gpu_configs.crossbar_config["crossbar_buffer_size"];
+        g_icnt_config.subnets = m_gpu_configs.crossbar_config["crossbar_subnets"];
         g_icnt_config.arbiter_algo = NAIVE_RR;
         m_icnt = LocalInterconnect::New(g_icnt_config);
         m_icnt->CreateInterconnect(stoi(m_gpu_configs.m_gpu_config["sm_num"]),stoi(m_gpu_configs

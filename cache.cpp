@@ -5,8 +5,8 @@
 #include "cache.h"
 #include "gpu.h"
 std::vector<int> l2_data_cache::g_l2_list;
-int data_cache::sm_miss_to_l2_list[68] = {0};
-int data_cache::l2_pop_list[68] = {0};
+int data_cache::sm_miss_to_l2_list[136] = {0};
+int data_cache::l2_pop_list[136] = {0};
 unsigned int LOGB2(unsigned int v) {
     unsigned int shift;
     unsigned int r;
@@ -419,7 +419,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
     }
     if(mf){
         m_l1_to_l2.push(mf);
-        l2_data_cache::g_l2_list[m_device_id-68]++;
+        l2_data_cache::g_l2_list[m_device_id-136]++;
     }
 
     if(!m_l1_to_l2.empty()){

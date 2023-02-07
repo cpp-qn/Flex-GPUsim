@@ -32,12 +32,13 @@ int main() {
 void *sim_gpu(void *thread_arg) {
     int kernel_id = *((int *) thread_arg);
 //    std::string benchmark = "b+tree";
-//    std::string benchmark = "b+tree";
+    std::string benchmark = "conv3d";
 //    std::string benchmark = "backprop";
 //    std::string benchmark = "vectorAdd";
 //    std::string benchmark = "jacobi-2d";
+//    std::string benchmark = "jacobi-1d";
 //    std::string benchmark = "nn";
-    std::string benchmark = "dwt2d";
+//    std::string benchmark = "dwt2d";
     std::string trace_path = benchmark_path + benchmark + "/traces";
 
     std::ifstream file_sass(trace_path + "/kernel-" + std::to_string(kernel_id) + ".sass");
@@ -56,4 +57,6 @@ void *sim_gpu(void *thread_arg) {
     m_gpu.execute_kernel(kernel_id);
     m_gpu.gpu_cycle();
     pthread_exit(nullptr);
+
+    return nullptr;
 }
