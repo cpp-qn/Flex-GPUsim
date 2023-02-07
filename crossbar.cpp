@@ -43,6 +43,7 @@ xbar_router::xbar_router(unsigned router_id, enum Interconnect_type m_type,
         active_out_buffers = gpm_n_shader;
     }
     connect_buffer_width = total_nodes;
+    make_path_list(gpm_num);
 }
 
 xbar_router::~xbar_router() {}
@@ -219,6 +220,58 @@ unsigned xbar_router::get_id_in_out_buffers(unsigned out_buffers_num, unsigned o
     else {
         return output_deviceID;
     }
+}
+
+void xbar_router::make_path_list(int n) {
+    path_list.resize(n, std::vector<std::vector<int>>(n, std::vector<int>()));
+    for (int i = 0; i < n; ++i)
+    {
+        for (int j = i; j < n; ++j)
+        {
+            if (j - i < (n >> 1))
+            {
+                path_list[i][j].emplace_back(j);
+                for (int k = j; k > i; --k)
+                {
+                    path_list[i][j].emplace_back(k);
+                }
+                if (i != j)
+                    path_list[j][i].emplace_back(i);
+                for (int k = i; k < j; ++k)
+                {
+                    path_list[j][i].emplace_back(k);
+                }
+            }
+            else if (j - i == (n >> 1))
+            {
+                path_list[i][j].emplace_back(j);
+                for (int k = j; k > i; --k)
+                {
+                    path_list[i][j].emplace_back(k);
+                }
+                if (i != j)
+                    path_list[j][i].emplace_back(i);
+                for (int k = j + (n - (j - i)); k > j; --k)
+                {
+                    path_list[j][i].emplace_back(k % n);
+                }
+            }
+            else
+            {
+                path_list[i][j].emplace_back(j);
+                for (int k = j; k < j + (n - (j - i)); ++k)
+                {
+                    path_list[i][j].emplace_back(k % n);
+                }
+                if (i != j)
+                    path_list[j][i].emplace_back(i);
+                for (int k = j + (n - (j - i)); k > j; --k)
+                {
+                    path_list[j][i].emplace_back(k % n);
+                }
+            }
+        }
+    } // 可以巧妙用递归反序输出
 }
 
 xbar_bypass_router::xbar_bypass_router(unsigned router_id, enum Interconnect_type m_type,
