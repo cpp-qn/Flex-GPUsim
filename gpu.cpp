@@ -42,10 +42,12 @@ void gpu::gpu_cycle() {
         else m_icnt->Advance(); //icnt cycle
         if (g_mod) {
             for (int i = 0; i < gpm_num; i++) {
-                for (auto &sm: g_sm[i]) {
+                for (auto &sm: g_sm[i]) { //simple mapping
                     sm->sm_cycle();
-                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
-                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
+                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num; //sm l1 cycle
+//                    total_l1_to_l2_num += sm->new_m_l1_data_cache[sm->m_sm_id]->m_l1_to_l2_num; //sm l1 cycle
+                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;// there is no need modifying
+//                    total_l1_to_l2_mshr += sm->new_m_l1_data_cache[sm->m_sm_id]->m_l1_to_l2_mshr;
                     if (sm->sm_active()) {
                         sm_active = true;// there is active sm
                     }
@@ -57,6 +59,8 @@ void gpu::gpu_cycle() {
                 sm->sm_cycle();
                 total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
                 total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
+//                total_l1_to_l2_num += sm->new_m_l1_data_cache[sm->m_sm_id]->m_l1_to_l2_num; //sm l1 cycle
+//                total_l1_to_l2_mshr += sm->new_m_l1_data_cache[sm->m_sm_id]->m_l1_to_l2_mshr;
                 if (sm->sm_active()) {
                     sm_active = true;// there is active sm
                 }
@@ -118,7 +122,11 @@ void gpu::gpu_cycle() {
                 l1_rd_sector += sm->m_l1_data_cache->m_read_cache_access_num;
                 l1_rd_hit += sm->m_l1_data_cache->m_load_sector_hit;
                 l1_wr_sector += sm->m_l1_data_cache->m_write_cache_access_num;
-                l1_wr_hit += sm->m_l1_data_cache->m_store_sector_hit;
+                l1_wr_hit += sm->m_l1_data_cache->m_store_sector_hit; //there is no need modifying
+//                l1_rd_sector += sm->m_l1_data_cache->m_read_cache_access_num;
+//                l1_rd_hit += sm->m_l1_data_cache->m_load_sector_hit;
+//                l1_wr_sector += sm->m_l1_data_cache->m_write_cache_access_num;
+//                l1_wr_hit += sm->m_l1_data_cache->m_store_sector_hit;
             }
         }
     }
@@ -170,7 +178,9 @@ void streaming_multiprocessor::sm_cycle() {
     } else {
         return;
     }
-    m_queue_sm_to_l1_busy.reset();
+//    m_queue_sm_to_l1_busy.reset();
+    unsigned now_sm_id = m_sm_id % n_shader;
+    new_m_queue_sm_to_l1_busy[now_sm_id].reset();
 
 //    auto *mf = (g_mod) ? (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id) :
 //            (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
@@ -262,8 +272,11 @@ int streaming_multiprocessor::issue_inst(warp &warp) {
             if (unit->ready_time <= cycles) {
                 if (is_ld_st_inst(inst.m_opcode)) {
                     LdStInst lsi;
+//                    lsi.process(m_gpu_config, unit, warp, cycles, inst.m_pc, inst.m_pc_index, inst.m_active_thread_num,
+//                                inst.m_opcode, m_sm_id, m_queue_sm_to_l1, m_l1_cache_config, m_active_kernel);
                     lsi.process(m_gpu_config, unit, warp, cycles, inst.m_pc, inst.m_pc_index, inst.m_active_thread_num,
-                                inst.m_opcode, m_sm_id, m_queue_sm_to_l1, m_l1_cache_config, m_active_kernel);
+                                inst.m_opcode, m_sm_id, new_m_queue_sm_to_l1[m_sm_id % n_shader], m_l1_cache_config,
+                                m_active_kernel);
                 }
 //                    else if(is_ctrl_inst(inst.m_opcode)){// controrl instructions
 //                        control_inst ctrl_inst;
@@ -583,6 +596,8 @@ void streaming_multiprocessor::load_units() {
     }
 }
 
+
+
 gpu::gpu(std::string benchmark) : gpu_sim_cycles(0) {
     active_benchmark = std::move(benchmark);
     init_config();
@@ -846,6 +861,16 @@ void gpu::first_spawn_block() {
     }
 }
 
+void gpu::config_relevant_l1(int sm_id) {
+    for (auto &sm: m_sm)
+    {
+        for (auto &sm1: m_sm)
+        {
+            sm->new_m_l1_data_cache.emplace_back(sm1->m_l1_data_cache);
+        }
+    }
+}
+
 void sm_unit::unit_cycle(int cycles) {
     if(unit_latency>0){
         unit_latency--;
@@ -859,8 +884,11 @@ void sm_unit::unit_cycle(int cycles) {
         return;
     auto address = m_inst->m_coalesced_address[mem_fetch_point];
     int m_bank_id = address.second;
-    if(m_sm->m_queue_sm_to_l1_busy[m_bank_id]) //当前忙，无法处理该请求
+//    if(m_sm->m_queue_sm_to_l1_busy[m_bank_id]) //当前忙，无法处理该请求
+    if(m_sm->new_m_queue_sm_to_l1_busy[m_sm->m_sm_id% m_sm->n_shader][m_bank_id]) //当前忙，无法处理该请求
+    {
         return;
+    }
     unsigned int sm_id = m_sm->m_sm_id;
     int m_access_type = m_inst->m_opcode.find("LDG") != string::npos ? 0 : 1; // 0: read 1: write
     unsigned long long m_address = address.first;
@@ -877,8 +905,10 @@ void sm_unit::unit_cycle(int cycles) {
     mem_fetch_point++;
 //    std::cout<<m_src_block_id<<" "<<m_src_warp_id<<" "<<m_address<<" "<<m_sector_mask<<std::endl;
     int bank_id = (int)l1_bank_hash(mf);
-    m_sm->m_queue_sm_to_l1[bank_id].push(mf);
-    m_sm->m_queue_sm_to_l1_busy.set(bank_id);
+//    m_sm->m_queue_sm_to_l1[bank_id].push(mf);
+    m_sm->new_m_queue_sm_to_l1[m_sm->m_sm_id % m_sm->n_shader][bank_id].push(mf);
+//    m_sm->m_queue_sm_to_l1_busy.set(bank_id);
+    m_sm->new_m_queue_sm_to_l1_busy[m_sm->m_sm_id % m_sm->n_shader].set(bank_id);
     m_warp->increase_pending_request(m_completion_index);
     m_warp->m_pending_mem_request_num++;
     m_sm->m_active_kernel->request_nums++;

@@ -341,7 +341,7 @@ void l1_data_cache::l1_cache_cycle(int cycles) {
     //process miss request
     m_miss_queue_cycle();
     //process l1 request
-    for (int bank = 0; bank < m_cache_config.m_n_banks; bank++) {
+    for (int bank = 0; bank < m_cache_config.m_n_banks; bank++) { // cache带宽
         if (!m_sm_to_l1[bank].empty()) {
             mem_fetch *mf = m_sm_to_l1[bank].front();
             unsigned  status = cache_access(mf->m_address, mf, cycles);
