@@ -28,6 +28,7 @@
 
 class gpu;
 class memory_partition;
+class streaming_multiprocessor;
 unsigned int LOGB2(unsigned int v);
 
 enum set_index_function {
@@ -413,7 +414,7 @@ class l1_data_cache : public data_cache {
 public:
     l1_data_cache(cache_config &cache_config, gpu_config &gpu_config, unsigned sm_id,
                   std::map<int, std::queue<mem_fetch *>> &sm_to_l1, gpu* gpu) :
-            data_cache(cache_config, gpu_config, sm_id,gpu), m_sm_to_l1(sm_to_l1) {
+            data_cache(cache_config, gpu_config, sm_id,gpu), m_sm_to_l1(sm_to_l1), m_gpu(gpu) {
         m_l1_tlb = new tlb(32 * 1024 * 1024, LONG_LONG_MAX);
         m_l1_to_l2_num = 0;
         m_l1_to_l2_mshr = 0;
@@ -425,6 +426,7 @@ public:
     std::queue<mem_fetch* > l1_to_sm; // mf: time
     int m_l1_to_l2_num;
     int m_l1_to_l2_mshr;
+    gpu* m_gpu;
 
 
     void l1_cache_cycle(int cycles);
@@ -435,6 +437,7 @@ public:
 
     void cache_fill(mem_fetch *mf, unsigned time);
 
+    void new_l1_to_sm_Push(mem_fetch *mf);
 };
 
 class l2_data_cache : public data_cache {

@@ -246,7 +246,10 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
 //                printf("error");
 //            }
             mf->m_l1_ready_time = std::stoi(m_gpu_config.m_gpu_config["l1_hit_latency"])+(int)time;
-            l1_to_sm.push(mf);
+            if (g_mod) {
+                new_l1_to_sm_Push(mf);
+            }
+            else l1_to_sm.push(mf);
             return HIT;
         } else {
             //L1 write miss
@@ -300,7 +303,10 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
 //                printf("error");
 //            }
             mf->m_l1_ready_time = std::stoi(m_gpu_config.m_gpu_config["l1_hit_latency"])+(int)time;
-            l1_to_sm.push(mf);
+            if (g_mod) {
+                new_l1_to_sm_Push(mf);
+            }
+            else l1_to_sm.push(mf);
             return HIT;
         } else {
             new_addr_type mshr_addr = m_cache_config.mshr_addr(mf->m_sector_address);
@@ -373,6 +379,10 @@ void l1_data_cache::cache_fill(mem_fetch *mf, unsigned time) {
     m_tag_array->tag_array_fill(mf->m_address, time, mf->m_sector_mask);
 }
 
+void l1_data_cache::new_l1_to_sm_Push(mem_fetch *mf) {
+    m_gpu->g_sm[sm_id / m_gpu->gpm_n_shader][sm_id % m_gpu->gpm_n_shader]->new_queue_l1_to_sm[sm_id].push(mf);
+}
+
 
 
 void l2_data_cache::l2_cache_cycle(int cycles) {
@@ -408,7 +418,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
         mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_device_id);
         if (mf) {
             l2_pop_list[mf->m_sm_id]++;
-//            printf(" _to_L2_from : %d\n", mf->m_sm_id);
+//            printf(" _to_L2_from : %d\n", mf->m_sm_id); todo for debug 这里暂时先不删
         }
 //        else printf(" _to_L2_from : NULL\n");
     } else {
@@ -564,8 +574,9 @@ void l2_data_cache::cache_fill(mem_fetch *mf, unsigned int time) {
 
 void memory_partition::init(gpu* gpu, int n) {
     m_gpu = gpu;
-    for (int i = 0;i < gpm_n_mem; i++) {
-        l2_data_cache* l2 = new l2_data_cache(m_cache_config,m_gpu_config,i + n * gpm_n_mem,gpu);
+    int temp = std::stoi(m_gpu_config.m_gpu_config["mem_num"]);
+    for (int i = 0;i < temp/GPM_NUM; i++) {
+        l2_data_cache* l2 = new l2_data_cache(m_cache_config,m_gpu_config,i + n*temp/GPM_NUM,gpu);
         l2->init(this);
         m_l2_caches.push_back(l2);
         l2_data_cache::g_l2_list.emplace_back(0);

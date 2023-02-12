@@ -191,7 +191,14 @@ void streaming_multiprocessor::sm_cycle() {
     write_back();
     write_back_request_l2(mf);
     auto t1 = Clock::now();
-    m_l1_data_cache->l1_cache_cycle(cycles);
+    if (g_mod) {
+        if (m_sm_id == 0) { //先把所有l1_cache的循环跑了, 不然结果可能有差异
+            for (auto &l1_data_cache : new_l1_data_caches) {
+                l1_data_cache->l1_cache_cycle(cycles);
+            }
+        }
+    }
+    else m_l1_data_cache->l1_cache_cycle(cycles);
     auto t2 = Clock::now();
     std::chrono::nanoseconds t21 = t2 - t1;
     access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
@@ -282,29 +289,62 @@ int streaming_multiprocessor::issue_inst(warp &warp) {
 void streaming_multiprocessor::write_back() {
     bool flag = true;
     while (flag) {
-        if (!m_l1_data_cache->l1_to_sm.empty()) {
-            mem_fetch *mf_next = m_l1_data_cache->l1_to_sm.front();
-          //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
-            if (mf_next->m_l1_ready_time <= cycles) {
-                int block_id = mf_next->m_src_block_id;
-                int warp_id = mf_next->m_src_warp_id;
-                int completion_index = mf_next->m_completion_index;
-                block *m_block = get_block(block_id);
-                warp *m_warp = m_block->get_warp(warp_id);
-                if (m_warp->pending_request_can_decrease(completion_index)) {
-                    bool request_completion = m_warp->decrease_pending_request(completion_index);
-                    if (request_completion) {
-                        m_warp->completions[completion_index] = cycles;
+        if (g_mod) { //auto &l1_to_sm : new_queue_l1_to_sm
+            unsigned start_sm_id = 0;
+            for (unsigned i = 0; i < m_gpu->sm_num; ++i) {
+                std::queue<mem_fetch *>& l1_to_sm = new_queue_l1_to_sm[i];
+                if (!l1_to_sm.empty()) {
+                    mem_fetch *mf_next = l1_to_sm.front();
+                    //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
+                    if (mf_next->m_l1_ready_time <= cycles) {
+                        int block_id = mf_next->m_src_block_id;
+                        int warp_id = mf_next->m_src_warp_id;
+                        int completion_index = mf_next->m_completion_index;
+                        block *m_block = get_block(block_id);
+                        warp *m_warp = m_block->get_warp(warp_id);
+                        if (m_warp->pending_request_can_decrease(completion_index)) {
+                            bool request_completion = m_warp->decrease_pending_request(completion_index);
+                            if (request_completion) {
+                                m_warp->completions[completion_index] = cycles;
+                            }
+                            m_warp->m_pending_mem_request_num--;
+                        }
+                        delete mf_next;
+                        l1_to_sm.pop();
+                    } else {
+                        flag = false;
                     }
-                    m_warp->m_pending_mem_request_num--;
+                } else {
+                    flag = false;
                 }
-                delete mf_next;
-                m_l1_data_cache->l1_to_sm.pop();
+            }
+
+        }
+        else {
+            if (!m_l1_data_cache->l1_to_sm.empty()) {
+                mem_fetch *mf_next = m_l1_data_cache->l1_to_sm.front();
+                //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
+                if (mf_next->m_l1_ready_time <= cycles) {
+                    int block_id = mf_next->m_src_block_id;
+                    int warp_id = mf_next->m_src_warp_id;
+                    int completion_index = mf_next->m_completion_index;
+                    block *m_block = get_block(block_id);
+                    warp *m_warp = m_block->get_warp(warp_id);
+                    if (m_warp->pending_request_can_decrease(completion_index)) {
+                        bool request_completion = m_warp->decrease_pending_request(completion_index);
+                        if (request_completion) {
+                            m_warp->completions[completion_index] = cycles;
+                        }
+                        m_warp->m_pending_mem_request_num--;
+                    }
+                    delete mf_next;
+                    m_l1_data_cache->l1_to_sm.pop();
+                } else {
+                    flag = false;
+                }
             } else {
                 flag = false;
             }
-        } else {
-            flag = false;
         }
     }
 }
@@ -322,32 +362,63 @@ void streaming_multiprocessor::write_back_request_l2(mem_fetch *mf) {
 //    block *m_block = get_block(block_id);
 //    warp *m_warp = m_block->get_warp(warp_id);
     if (!mf->is_write()) {
-        while (m_l1_data_cache->m_mshrs->probe(mshr_address)) {
-            mem_fetch *mf_next = m_l1_data_cache->m_mshrs->next_access(mshr_address);
+        if (g_mod) {
+            while (new_l1_data_caches[mf->m_sm_id]->m_mshrs->probe(mshr_address)) {
+                mem_fetch *mf_next = new_l1_data_caches[mf->m_sm_id]->m_mshrs->next_access(mshr_address);
 //            printf("complete_mshr_l2\n");
-            int block_id_t = mf_next->m_src_block_id;
-            int warp_id_t = mf_next->m_src_warp_id;
-            int completion_index_t = mf_next->m_completion_index;
-            block *m_block_t = get_block(block_id_t);
-            warp *m_warp_t = m_block_t->get_warp(warp_id_t);
-            if (m_warp_t->pending_request_can_decrease(completion_index_t)) {
+                int block_id_t = mf_next->m_src_block_id;
+                int warp_id_t = mf_next->m_src_warp_id;
+                int completion_index_t = mf_next->m_completion_index;
+                block *m_block_t = get_block(block_id_t);
+                warp *m_warp_t = m_block_t->get_warp(warp_id_t);
+                if (m_warp_t->pending_request_can_decrease(completion_index_t)) {
 //                printf("complete_decrease\n");
-                bool request_completion = m_warp_t->decrease_pending_request(completion_index_t);
-                if (request_completion) {
-                    m_warp_t->completions[completion_index_t] = cycles;
-                }
-                m_warp_t->m_pending_mem_request_num--;
+                    bool request_completion = m_warp_t->decrease_pending_request(completion_index_t);
+                    if (request_completion) {
+                        m_warp_t->completions[completion_index_t] = cycles;
+                    }
+                    m_warp_t->m_pending_mem_request_num--;
 //                std::ofstream outfile;
 //                outfile.open("../written_back.txt", std::ios::app);
 //                if(!mf->is_write()){
 //                    outfile << "warp_id "<<warp_id_t <<"sector address:" << mf->m_sector_address << std::endl;
 //                }
 //                outfile.close();
-            } else {
-                printf("error!\n");
+                } else {
+                    printf("error!\n");
+                }
+                new_l1_data_caches[mf->m_sm_id]->cache_fill(mf, cycles);
             }
-            m_l1_data_cache->cache_fill(mf, cycles);
         }
+        else {
+            while (m_l1_data_cache->m_mshrs->probe(mshr_address)) {
+                mem_fetch *mf_next = m_l1_data_cache->m_mshrs->next_access(mshr_address);
+//            printf("complete_mshr_l2\n");
+                int block_id_t = mf_next->m_src_block_id;
+                int warp_id_t = mf_next->m_src_warp_id;
+                int completion_index_t = mf_next->m_completion_index;
+                block *m_block_t = get_block(block_id_t);
+                warp *m_warp_t = m_block_t->get_warp(warp_id_t);
+                if (m_warp_t->pending_request_can_decrease(completion_index_t)) {
+//                printf("complete_decrease\n");
+                    bool request_completion = m_warp_t->decrease_pending_request(completion_index_t);
+                    if (request_completion) {
+                        m_warp_t->completions[completion_index_t] = cycles;
+                    }
+                    m_warp_t->m_pending_mem_request_num--;
+//                std::ofstream outfile;
+//                outfile.open("../written_back.txt", std::ios::app);
+//                if(!mf->is_write()){
+//                    outfile << "warp_id "<<warp_id_t <<"sector address:" << mf->m_sector_address << std::endl;
+//                }
+//                outfile.close();
+                } else {
+                    printf("error!\n");
+                }
+                m_l1_data_cache->cache_fill(mf, cycles);
+            }
+        }
+
     } else {
         int block_id = mf->m_src_block_id;
         int warp_id = mf->m_src_warp_id;

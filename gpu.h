@@ -122,7 +122,7 @@ public:
 
     void init(gpu* gpu){
         m_gpu = gpu;
-        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1,gpu);
+        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1, gpu);
     }
 
     int schedule_warp(std::vector<warp *> &warp_vec);
@@ -200,6 +200,8 @@ public:
     int m_execute_inst;
     std::map<int, std::queue<mem_fetch *>> m_queue_sm_to_l1; // key: bank id value: mf queue
     std::bitset<4> m_queue_sm_to_l1_busy;
+//    std::map<int, std::map<int, std::queue<mem_fetch *>>*> new_queue_sm_to_l1; // 第一层 sm_id; 第二层 bank
+//    std::map<int, std::bitset<4>> new_queue_sm_to_l1_busy;
 
 
     std::vector<mem_fetch *> m_response_fifo;
@@ -215,6 +217,8 @@ public:
 //    vector<block> wait_block;  //正在launch的block key:block_id value:block
 //    kernel kernel = kernel;
 
+    std::vector<l1_data_cache *> new_l1_data_caches;
+    std::map<int, std::queue<mem_fetch *>> new_queue_l1_to_sm;
 };
 
 class sm_unit{
