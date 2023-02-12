@@ -11,8 +11,8 @@ bool is_ld_st_inst(const string &opcode);
 
 bool is_ctrl_inst(const string &opcode);
 
-std::string benchmark_path = "E:/Science_research/Flex-GPU-2022_12_22/flex-gpusim/benchmarks/";
-//std::string benchmark_path = "../benchmarks/";
+//std::string benchmark_path = "E:/Science_research/Flex-GPU-2022_12_22/flex-gpusim/benchmarks/";
+std::string benchmark_path = "../benchmarks/";
 
 void gpu::gpu_cycle() {
     bool sm_active = true;
