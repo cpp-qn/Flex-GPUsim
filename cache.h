@@ -412,11 +412,9 @@ public:
 
 class l1_data_cache : public data_cache { //found l1
 public:
-//    l1_data_cache(cache_config &cache_config, gpu_config &gpu_config, unsigned sm_id,
-//                  std::map<int, std::queue<mem_fetch *>> &sm_to_l1, gpu* gpu) :
     l1_data_cache(cache_config &cache_config, gpu_config &gpu_config, unsigned sm_id,
                   std::map<int, std::queue<mem_fetch *>> &sm_to_l1, gpu* gpu) :
-            data_cache(cache_config, gpu_config, sm_id,gpu), m_sm_to_l1(sm_to_l1), m_gpu(gpu) {
+            data_cache(cache_config, gpu_config, sm_id, gpu), m_sm_to_l1(sm_to_l1), m_gpu(gpu) {
         m_l1_tlb = new tlb(32 * 1024 * 1024, LONG_LONG_MAX);
         m_l1_to_l2_num = 0;
         m_l1_to_l2_mshr = 0;
