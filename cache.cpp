@@ -380,7 +380,7 @@ void l1_data_cache::cache_fill(mem_fetch *mf, unsigned time) {
 }
 
 void l1_data_cache::new_l1_to_sm_Push(mem_fetch *mf) {
-    m_gpu->g_sm[sm_id / m_gpu->gpm_n_shader][sm_id % m_gpu->gpm_n_shader]->new_queue_l1_to_sm[sm_id].push(mf);
+    m_gpu->g_sm[mf->m_sm_id / m_gpu->gpm_n_shader][mf->m_sm_id % m_gpu->gpm_n_shader]->new_m_queue_l1_to_sm[sm_id].push(mf);
 }
 
 
@@ -574,9 +574,8 @@ void l2_data_cache::cache_fill(mem_fetch *mf, unsigned int time) {
 
 void memory_partition::init(gpu* gpu, int n) {
     m_gpu = gpu;
-    int temp = std::stoi(m_gpu_config.m_gpu_config["mem_num"]);
-    for (int i = 0;i < temp/GPM_NUM; i++) {
-        l2_data_cache* l2 = new l2_data_cache(m_cache_config,m_gpu_config,i + n*temp/GPM_NUM,gpu);
+    for (int i = 0;i < gpm_n_mem; i++) {
+        l2_data_cache* l2 = new l2_data_cache(m_cache_config,m_gpu_config,i + n * gpm_n_mem, gpu);
         l2->init(this);
         m_l2_caches.push_back(l2);
         l2_data_cache::g_l2_list.emplace_back(0);

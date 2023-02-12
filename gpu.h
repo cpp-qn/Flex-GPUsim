@@ -68,7 +68,7 @@ public:
 
     void gpu_cycle();
 
-    void config_relevant_l1(int sm_id);
+    void config_relevant_l1();
 
     gpu_config m_gpu_configs;
     struct inct_config g_icnt_config;
@@ -129,14 +129,15 @@ public:
         {
             new_bitset.reset();
         }
+        new_m_queue_l1_to_sm.resize(n_shader);
         //初始化
     }
 
     void init(gpu* gpu){
         m_gpu = gpu;
-        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1, gpu);
+//        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1, gpu);
         m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, new_m_queue_sm_to_l1[m_sm_id %
-        n_shader], gpu); //initialize
+        n_shader], gpu); //initialize // todo gqn: 感觉这里有点不对...?
 //        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, new_m_queue_sm_to_l1,gpu);
     }
 
@@ -203,7 +204,8 @@ public:
 
     l1_data_cache *m_l1_data_cache; //暂时不改
 //    l2_data_cache *m_l2_data_cache;
-    std::vector<l1_data_cache * > new_m_l1_data_cache; //
+    std::vector<l1_data_cache *> new_m_l1_data_cache;
+    std::vector<std::queue<mem_fetch *>> new_m_queue_l1_to_sm;
     // research gpu structure again  先dev
 
     gpu* m_gpu;
@@ -237,8 +239,6 @@ public:
 //    vector<block> block_list;  //1:block
 //    vector<block> wait_block;  //正在launch的block key:block_id value:block
 //    kernel kernel = kernel;
-
-    std::map<int, std::queue<mem_fetch *>> new_queue_l1_to_sm;
 };
 
 class sm_unit{
