@@ -409,8 +409,10 @@ public:
     static int l2_pop_list[256];
 };
 
-class l1_data_cache : public data_cache {
+class l1_data_cache : public data_cache { //found l1
 public:
+//    l1_data_cache(cache_config &cache_config, gpu_config &gpu_config, unsigned sm_id,
+//                  std::map<int, std::queue<mem_fetch *>> &sm_to_l1, gpu* gpu) :
     l1_data_cache(cache_config &cache_config, gpu_config &gpu_config, unsigned sm_id,
                   std::map<int, std::queue<mem_fetch *>> &sm_to_l1, gpu* gpu) :
             data_cache(cache_config, gpu_config, sm_id,gpu), m_sm_to_l1(sm_to_l1) {
