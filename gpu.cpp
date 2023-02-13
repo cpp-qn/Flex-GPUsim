@@ -41,11 +41,29 @@ void gpu::gpu_cycle() {
         }
         else m_icnt->Advance(); //icnt cycle
 
-        if (g_mod) {
+        if (g_mod) { //sm_l1_cycle
             for (int i = 0; i < gpm_num; ++i)
             {
+
                 for (auto  &sm: g_sm[i]) {
-                    sm->m_queue_sm_to_l1_busy.reset();//暂时不改
+                    if (sm->sm_active()) { //条件判断
+//                        sm->m_queue_sm_to_l1_busy.reset();//暂时不改
+                        mem_fetch *mf;
+
+                        mf = (mem_fetch *) sm->m_gpu->MCM_icnt->Pop(sm->m_sm_id);
+
+                        sm->write_back();//l1 write back to their sms
+                        sm->write_back_request_l2(mf);
+
+                        auto t1 = Clock::now();
+                        sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
+
+                        auto t2 = Clock::now();
+                        std::chrono::nanoseconds t21 = t2 - t1;
+                        access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
+                    }
+                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
+                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
                 }
             }//initialize
             for (int i = 0; i < gpm_num; i++) {
@@ -58,26 +76,57 @@ void gpu::gpu_cycle() {
                     }
                 }
             }
-            for (int i= 0; i < gpm_num; ++i)
-            {
-                for (auto &sm : g_sm[i])
-                {
-//                    auto now_l1_data_cache = sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader]
-//                    [(sm->m_sm_id & 1) ?(sm->m_sm_id - 1)%gpm_n_shader : (sm->m_sm_id + 1)  %gpm_n_shader]->m_l1_data_cache;
+//            for (int i = 0; i < gpm_num; ++i)
+//            {
+//                for (auto &sm : g_sm[i])
+//                {
+////                    auto now_l1_data_cache = sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader]
+////                    [(sm->m_sm_id & 1) ?(sm->m_sm_id - 1)%gpm_n_shader : (sm->m_sm_id + 1)  %gpm_n_shader]->m_l1_data_cache;
+////                    now_l1_data_cache->l1_cache_cycle(sm->cycles);
+//                    if (sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader][(sm->m_sm_id & 1) ? (sm->m_sm_id - 1) %
+//                    gpm_n_shader : (sm->m_sm_id + 1) % gpm_n_shader
+//                    ]->sm_active()) { //条件判断
+//                        auto t1 = Clock::now();
+//                        sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
+//
+//                        auto t2 = Clock::now();
+//                        std::chrono::nanoseconds t21 = t2 - t1;
+//                        access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
+//                    }
+//                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
+//                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
+//                }
+//            }
+        }
+        else {
+//            for (auto  &sm: m_sm) {
+//                sm->m_queue_sm_to_l1_busy.reset();//暂时不改
+//            }
+            for (auto  &sm: m_sm) {
+                if (sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader][(sm->m_sm_id & 1) ? (sm->m_sm_id - 1) %
+                                                                                    gpm_n_shader : (sm->m_sm_id + 1) % gpm_n_shader
+                ]->sm_active()) { //条件判断
+//                    sm->m_queue_sm_to_l1_busy.reset();//暂时不改
+                    unsigned now_sm_id = sm->m_sm_id % gpm_n_shader;
+
+                    mem_fetch *mf;
+
+                    mf = (mem_fetch *) sm->m_gpu->m_icnt->Pop(sm->m_sm_id);
+
+                    //simplification
+
+                    sm->write_back();
+                    sm->write_back_request_l2(mf);
+
                     auto t1 = Clock::now();
-//                    now_l1_data_cache->l1_cache_cycle(sm->cycles);
                     sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
+
                     auto t2 = Clock::now();
                     std::chrono::nanoseconds t21 = t2 - t1;
                     access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
-                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
-                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
                 }
-            }
-        }
-        else {
-            for (auto  &sm: m_sm) {
-                sm->m_queue_sm_to_l1_busy.reset();//暂时不改
+                total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
+                total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
             }
             for (auto &sm: m_sm) {
                 sm->sm_cycle();
@@ -89,19 +138,19 @@ void gpu::gpu_cycle() {
                     sm_active = true;// there is active sm
                 }
             }
-                for (auto &sm : m_sm)
-                {
-//                    auto now_l1_data_cache = sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader]
-//                    [(sm->m_sm_id & 1) ?(sm->m_sm_id - 1)%gpm_n_shader : (sm->m_sm_id + 1)  %gpm_n_shader]->m_l1_data_cache;
-                    auto t1 = Clock::now();
-//                    now_l1_data_cache->l1_cache_cycle(sm->cycles);
-                    sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
-                    auto t2 = Clock::now();
-                    std::chrono::nanoseconds t21 = t2 - t1;
-                    access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
-                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
-                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
-                }
+//                for (auto &sm : m_sm)
+//                {
+////                    auto now_l1_data_cache = sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader]
+////                    [(sm->m_sm_id & 1) ?(sm->m_sm_id - 1)%gpm_n_shader : (sm->m_sm_id + 1)  %gpm_n_shader]->m_l1_data_cache;
+//                    auto t1 = Clock::now();
+////                    now_l1_data_cache->l1_cache_cycle(sm->cycles);
+//                    sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
+//                    auto t2 = Clock::now();
+//                    std::chrono::nanoseconds t21 = t2 - t1;
+//                    access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
+//                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
+//                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
+//                }
         }
 //        std::cout<<"l1_to_l2_num :"<<total_l1_to_l2_num<<std::endl;
 //        std::cout<<"l1_to_l2_mshr :"<<total_l1_to_l2_mshr<<std::endl;
@@ -225,32 +274,24 @@ void streaming_multiprocessor::sm_cycle() {
 
 //    auto *mf = (g_mod) ? (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id) :
 //            (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
-    mem_fetch *mf;
-    if (g_mod) {
-        mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
-        if (mf)  {
-            //printf(" _to_sm : %d\n", mf->m_sm_id);
-//            printf("block %d, warp %d, completion %d\n", mf->m_src_block_id, mf->m_src_warp_id, mf->m_completion_index);
-//        else printf(" _to_sm : NULL\n");
-        }
-    } else {
-        mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
-    }
-    // TODO think about L1 cache fill bandwidth
-    // TODO write back mf
-
-    write_back();
-    write_back_request_l2(mf);
-//    auto t1 = Clock::now();
+//    mem_fetch *mf;
+//    if (g_mod) {
+//        mf = (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id);
+//        if (mf)  {
+//            //printf(" _to_sm : %d\n", mf->m_sm_id);
+////            printf("block %d, warp %d, completion %d\n", mf->m_src_block_id, mf->m_src_warp_id, mf->m_completion_index);
+////        else printf(" _to_sm : NULL\n");
+//        }
+//    } else {
+//        mf = (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
+//    }
+//    // TODO think about L1 cache fill bandwidth
+//    // TODO write back mf
 //
-////    m_l1_data_cache->l1_cache_cycle(cycles);
-////    new_m_l1_data_cache[(m_sm_id & 1) ? (m_sm_id - 1) % n_shader : (m_sm_id + 1) % n_shader]->l1_cache_cycle(cycles);
-//    now_l1_data_cache->l1_cache_cycle(cycles);
-//    auto t2 = Clock::now();
-//    std::chrono::nanoseconds t21 = t2 - t1;
-//    access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();//set it outside
+//    write_back();
+//    write_back_request_l2(mf);
 
-
+    m_queue_sm_to_l1_busy.reset();//暂时不改
     del_inactive_block();
     for(auto &unit:m_units){
         if(unit.first=="LDS_units"){
@@ -381,6 +422,7 @@ void streaming_multiprocessor::write_back_request_l2(mem_fetch *mf) {
     }
    // std::cout<<mf->m_src_block_id<<" "<<mf->m_src_warp_id<<" "<<mf->m_address<<" "<<mf->m_sector_mask<<std::endl;
 //    printf("write_back_l2\n");
+
     new_addr_type mshr_address = mf->m_sector_address;
 //    int block_id = mf->m_src_block_id;
 //    int warp_id = mf->m_src_warp_id;
