@@ -365,7 +365,7 @@ void l1_data_cache::m_miss_queue_cycle() {
                                        (sm_id + 1) % m_gpu->gpm_n_shader, request_size)) {
 //            m_gpu->MCM_icnt->Push(sm_id, output_node, mf_next, request_size);
             m_gpu->MCM_icnt->Push((sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
-                                  (sm_id + 1) % m_gpu->gpm_n_shader, output_node, mf_next, request_size);
+                                  (sm_id + 1) % m_gpu->gpm_n_shader, output_node, mf_next, request_size); //加入Xbar
 //            sm_miss_to_l2_list[sm_id]++; // todo for debug
             sm_miss_to_l2_list[(sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
                                (sm_id + 1) % m_gpu->gpm_n_shader]++; // todo for debug

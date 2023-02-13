@@ -40,21 +40,45 @@ void gpu::gpu_cycle() {
             MCM_icnt->icnt_cycle();
         }
         else m_icnt->Advance(); //icnt cycle
+
         if (g_mod) {
+            for (int i = 0; i < gpm_num; ++i)
+            {
+                for (auto  &sm: g_sm[i]) {
+                    sm->m_queue_sm_to_l1_busy.reset();//暂时不改
+                }
+            }//initialize
             for (int i = 0; i < gpm_num; i++) {
                 for (auto &sm: g_sm[i]) { //simple mapping
                     sm->sm_cycle();
-                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num; //sm l1 cycle
-//                    total_l1_to_l2_num += sm->new_m_l1_data_cache[sm->m_sm_id]->m_l1_to_l2_num; //sm l1 cycle
-                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;// there is no need modifying
-//                    total_l1_to_l2_mshr += sm->new_m_l1_data_cache[sm->m_sm_id]->m_l1_to_l2_mshr;
+//                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
+//                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
                     if (sm->sm_active()) {
                         sm_active = true;// there is active sm
                     }
                 }
             }
+            for (int i= 0; i < gpm_num; ++i)
+            {
+                for (auto &sm : g_sm[i])
+                {
+//                    auto now_l1_data_cache = sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader]
+//                    [(sm->m_sm_id & 1) ?(sm->m_sm_id - 1)%gpm_n_shader : (sm->m_sm_id + 1)  %gpm_n_shader]->m_l1_data_cache;
+                    auto t1 = Clock::now();
+//                    now_l1_data_cache->l1_cache_cycle(sm->cycles);
+                    sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
+                    auto t2 = Clock::now();
+                    std::chrono::nanoseconds t21 = t2 - t1;
+                    access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
+                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
+                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
+                }
+            }
         }
         else {
+            for (auto  &sm: m_sm) {
+                sm->m_queue_sm_to_l1_busy.reset();//暂时不改
+            }
             for (auto &sm: m_sm) {
                 sm->sm_cycle();
                 total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
@@ -65,6 +89,19 @@ void gpu::gpu_cycle() {
                     sm_active = true;// there is active sm
                 }
             }
+                for (auto &sm : m_sm)
+                {
+//                    auto now_l1_data_cache = sm->m_gpu->g_sm[sm->m_sm_id / gpm_n_shader]
+//                    [(sm->m_sm_id & 1) ?(sm->m_sm_id - 1)%gpm_n_shader : (sm->m_sm_id + 1)  %gpm_n_shader]->m_l1_data_cache;
+                    auto t1 = Clock::now();
+//                    now_l1_data_cache->l1_cache_cycle(sm->cycles);
+                    sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
+                    auto t2 = Clock::now();
+                    std::chrono::nanoseconds t21 = t2 - t1;
+                    access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
+                    total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num;
+                    total_l1_to_l2_mshr += sm->m_l1_data_cache->m_l1_to_l2_mshr;
+                }
         }
 //        std::cout<<"l1_to_l2_num :"<<total_l1_to_l2_num<<std::endl;
 //        std::cout<<"l1_to_l2_mshr :"<<total_l1_to_l2_mshr<<std::endl;
@@ -180,10 +217,10 @@ void streaming_multiprocessor::sm_cycle() {
     }
     unsigned now_sm_id = m_sm_id % gpm_n_shader;
 
-    auto now_l1_data_cache = m_gpu->g_sm[m_sm_id / gpm_n_shader][(m_sm_id & 1) ? (m_sm_id - 1) % gpm_n_shader :
-                                                                 (m_sm_id + 1)  %
-                                                                                                        gpm_n_shader]->m_l1_data_cache;
-    m_queue_sm_to_l1_busy.reset();//暂时不改
+//    auto now_l1_data_cache = m_gpu->g_sm[m_sm_id / gpm_n_shader][(m_sm_id & 1) ? (m_sm_id - 1) % gpm_n_shader :
+//                                                                 (m_sm_id + 1)  %
+//                                                                                                        gpm_n_shader]->m_l1_data_cache;
+//    m_queue_sm_to_l1_busy.reset();//暂时不改// set it outside
 //    new_m_queue_sm_to_l1_busy[now_sm_id].reset();
 
 //    auto *mf = (g_mod) ? (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id) :
@@ -204,14 +241,14 @@ void streaming_multiprocessor::sm_cycle() {
 
     write_back();
     write_back_request_l2(mf);
-    auto t1 = Clock::now();
-
-//    m_l1_data_cache->l1_cache_cycle(cycles);
-//    new_m_l1_data_cache[(m_sm_id & 1) ? (m_sm_id - 1) % n_shader : (m_sm_id + 1) % n_shader]->l1_cache_cycle(cycles);
-    now_l1_data_cache->l1_cache_cycle(cycles);
-    auto t2 = Clock::now();
-    std::chrono::nanoseconds t21 = t2 - t1;
-    access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
+//    auto t1 = Clock::now();
+//
+////    m_l1_data_cache->l1_cache_cycle(cycles);
+////    new_m_l1_data_cache[(m_sm_id & 1) ? (m_sm_id - 1) % n_shader : (m_sm_id + 1) % n_shader]->l1_cache_cycle(cycles);
+//    now_l1_data_cache->l1_cache_cycle(cycles);
+//    auto t2 = Clock::now();
+//    std::chrono::nanoseconds t21 = t2 - t1;
+//    access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();//set it outside
 
 
     del_inactive_block();
@@ -312,7 +349,7 @@ void streaming_multiprocessor::write_back() {
     while (flag) {
 //        if (!m_l1_data_cache->l1_to_sm.empty()) {
         if (!now_l1_data_cache->l1_to_sm.empty()) {
-            mem_fetch *mf_next = now_l1_data_cache->l1_to_sm.front();
+            mem_fetch *mf_next = now_l1_data_cache->l1_to_sm.front(); //从对应的l1弹出
           //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
             if (mf_next->m_l1_ready_time <= cycles) {
                 int block_id = mf_next->m_src_block_id;
