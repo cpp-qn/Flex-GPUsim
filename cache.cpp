@@ -333,16 +333,21 @@ void l1_data_cache::l1_cache_cycle(int cycles) {
 //    }
     //TODO process fill request
     //process miss request
+    auto & now_sm_to_l1 = m_gpu->g_sm[sm_id / m_gpu->gpm_n_shader][(sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
+                                                                   (sm_id + 1) % m_gpu->gpm_n_shader]->m_queue_sm_to_l1; //使用引用要小心
     m_miss_queue_cycle();
     //process l1 request
     for (int bank = 0; bank < m_cache_config.m_n_banks; bank++) { // cache带宽
-        if (!m_sm_to_l1[bank].empty()) {
-            mem_fetch *mf = m_sm_to_l1[bank].front();
-            unsigned  status = cache_access(mf->m_address, mf, cycles);
+//        if (!m_sm_to_l1[bank].empty()) {
+        if (!now_sm_to_l1[bank].empty()) {
+//            mem_fetch *mf = m_sm_to_l1[bank].front();//这里就很关键了
+            mem_fetch *mf = now_sm_to_l1[bank].front();//这里就很关键了
+            unsigned  status = cache_access(mf->m_address, mf, cycles); //this cache
             if(status == RESERVATION_FAIL)
                 continue;
             else{
-                m_sm_to_l1[bank].pop();
+//                m_sm_to_l1[bank].pop();
+                now_sm_to_l1[bank].pop();
             }
         }
     }
@@ -355,12 +360,18 @@ void l1_data_cache::m_miss_queue_cycle() {
     unsigned request_size = mf_next->m_packet_size;
     unsigned output_node = mf_next->get_mem_sub_partition_id();
     if (g_mod) {
-        if (m_gpu->MCM_icnt->HasBuffer(sm_id, request_size)) {
-            m_gpu->MCM_icnt->Push(sm_id, output_node, mf_next, request_size);
-            sm_miss_to_l2_list[sm_id]++; // todo for debug
-            m_miss_queue.pop();
+//        if (m_gpu->MCM_icnt->HasBuffer(sm_id, request_size)) {
+        if (m_gpu->MCM_icnt->HasBuffer((sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
+                                       (sm_id + 1) % m_gpu->gpm_n_shader, request_size)) {
+//            m_gpu->MCM_icnt->Push(sm_id, output_node, mf_next, request_size);
+            m_gpu->MCM_icnt->Push((sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
+                                  (sm_id + 1) % m_gpu->gpm_n_shader, output_node, mf_next, request_size);
+//            sm_miss_to_l2_list[sm_id]++; // todo for debug
+            sm_miss_to_l2_list[(sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
+                               (sm_id + 1) % m_gpu->gpm_n_shader]++; // todo for debug
+            m_miss_queue.pop();//向l2求救
         }
-    } else {
+    } else { //原始模式
         if (m_gpu->m_icnt->HasBuffer(sm_id, request_size)) {
             m_gpu->m_icnt->Push(sm_id, output_node, mf_next, request_size);
             m_miss_queue.pop();

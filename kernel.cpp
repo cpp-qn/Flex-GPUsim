@@ -147,7 +147,7 @@ void block::read_mem(const string &trace_path, int l1_cache_line_size, int block
                     long long i_warp_address = std::strtoll(warp_address.c_str(), &stop, 16);
 
                     auto cache_line = (long long) (i_warp_address >> (int) log2(l1_cache_line_size));
-                    long long offset = i_warp_address - (cache_line << (int) log2(l1_cache_line_size));
+                    long long offset = i_warp_address - (cache_line << (int) log2(l1_cache_line_size)); //这个地方的处理可能也比较关键
                     long long cache_line_addr = cache_line << (int) log2(l1_cache_line_size);
                     int sector_mask = (int) (offset / SECTOR_SIZE);
                     if (std::find(coalesced_address.begin(), coalesced_address.end(),
