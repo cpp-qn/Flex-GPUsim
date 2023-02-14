@@ -140,7 +140,7 @@ public:
 //        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, new_m_queue_sm_to_l1[(m_sm_id & 1) ? (m_sm_id - 1) % n_shader : (m_sm_id + 1)  %
 //        n_shader], gpu); //initialize
 //        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, new_m_queue_sm_to_l1,gpu);
-        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1,gpu); // 不变
+        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1, gpu); // 不变
     }
 
 //    void config_relevant_l1(int sm_id)
@@ -241,6 +241,7 @@ public:
 //    vector<block> wait_block;  //正在launch的block key:block_id value:block
 //    kernel kernel = kernel;
 
+    std::queue<mem_fetch *> new_sm_from_l1;
 };
 
 class sm_unit{

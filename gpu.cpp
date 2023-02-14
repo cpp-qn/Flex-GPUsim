@@ -11,8 +11,8 @@ bool is_ld_st_inst(const string &opcode);
 
 bool is_ctrl_inst(const string &opcode);
 
-std::string benchmark_path = "E:/Science_research/Flex-GPU-2022_12_22/flex-gpusim/benchmarks/";
-//std::string benchmark_path = "../benchmarks/";
+//std::string benchmark_path = "E:/Science_research/Flex-GPU-2022_12_22/flex-gpusim/benchmarks/";
+std::string benchmark_path = "../benchmarks/";
 
 void gpu::gpu_cycle() {
     bool sm_active = true;
@@ -251,9 +251,9 @@ void gpu::gpu_cycle() {
     printf("l2_wr_hit:%d\n", l2_wr_hit);
 //    printf("l2_hit_rate:%f\n", (float)(l2_rd_hit + l2_wr_hit) / (float)(l2_wr_sector + l2_rd_sector));
     printf("####################################\n");
-    for (int i = 0; i < std::stoi(m_gpu_configs.m_gpu_config["mem_num"]); i++) {
-        printf("l2_use:%d : %d\n", i, l2_data_cache::g_l2_list[i]);
-    }
+//    for (int i = 0; i < std::stoi(m_gpu_configs.m_gpu_config["mem_num"]); i++) {
+//        printf("l2_use:%d : %d\n", i, l2_data_cache::g_l2_list[i]);
+//    }
 
 }
 
@@ -384,34 +384,64 @@ int streaming_multiprocessor::issue_inst(warp &warp) {
 
 void streaming_multiprocessor::write_back() {
     bool flag = true;
-    auto now_l1_data_cache = m_gpu->g_sm[m_sm_id / gpm_n_shader][(m_sm_id & 1) ? (m_sm_id - 1) % gpm_n_shader :
-                                                                 (m_sm_id + 1)  % gpm_n_shader]->m_l1_data_cache;
     //write the data in l1 to sm respectively
-    while (flag) {
-//        if (!m_l1_data_cache->l1_to_sm.empty()) {
-        if (!now_l1_data_cache->l1_to_sm.empty()) {
-            mem_fetch *mf_next = now_l1_data_cache->l1_to_sm.front(); //从对应的l1弹出
-          //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
-            if (mf_next->m_l1_ready_time <= cycles) {
-                int block_id = mf_next->m_src_block_id;
-                int warp_id = mf_next->m_src_warp_id;
-                int completion_index = mf_next->m_completion_index;
-                block *m_block = get_block(block_id); //sm:inside l1:outside
-                warp *m_warp = m_block->get_warp(warp_id);
-                if (m_warp->pending_request_can_decrease(completion_index)) {
-                    bool request_completion = m_warp->decrease_pending_request(completion_index);
-                    if (request_completion) {
-                        m_warp->completions[completion_index] = cycles;
+    if (g_mod) {
+        while (flag) {
+            if (!new_sm_from_l1.empty()) {
+                mem_fetch *mf_next = new_sm_from_l1.front();
+                //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
+                if (mf_next->m_l1_ready_time <= cycles) {
+                    int block_id = mf_next->m_src_block_id;
+                    int warp_id = mf_next->m_src_warp_id;
+                    int completion_index = mf_next->m_completion_index;
+                    block *m_block = get_block(block_id); //sm:inside l1:outside
+                    warp *m_warp = m_block->get_warp(warp_id);
+                    if (m_warp->pending_request_can_decrease(completion_index)) {
+                        bool request_completion = m_warp->decrease_pending_request(completion_index);
+                        if (request_completion) {
+                            m_warp->completions[completion_index] = cycles;
+                        }
+                        m_warp->m_pending_mem_request_num--;
                     }
-                    m_warp->m_pending_mem_request_num--;
+                    delete mf_next;
+                    new_sm_from_l1.pop();
+                } else {
+                    flag = false;
                 }
-                delete mf_next;
-                now_l1_data_cache->l1_to_sm.pop();
             } else {
                 flag = false;
             }
-        } else {
-            flag = false;
+        }
+    }
+    else if (0) {
+        auto now_l1_data_cache = m_gpu->g_sm[m_sm_id / gpm_n_shader][(m_sm_id & 1) ? (m_sm_id - 1) % gpm_n_shader :
+                                                                     (m_sm_id + 1)  % gpm_n_shader]->m_l1_data_cache;
+        while (flag) {
+//        if (!m_l1_data_cache->l1_to_sm.empty()) {
+            if (!now_l1_data_cache->l1_to_sm.empty()) {
+                mem_fetch *mf_next = now_l1_data_cache->l1_to_sm.front(); //从对应的l1弹出
+                //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
+                if (mf_next->m_l1_ready_time <= cycles) {
+                    int block_id = mf_next->m_src_block_id;
+                    int warp_id = mf_next->m_src_warp_id;
+                    int completion_index = mf_next->m_completion_index;
+                    block *m_block = get_block(block_id); //sm:inside l1:outside
+                    warp *m_warp = m_block->get_warp(warp_id);
+                    if (m_warp->pending_request_can_decrease(completion_index)) {
+                        bool request_completion = m_warp->decrease_pending_request(completion_index);
+                        if (request_completion) {
+                            m_warp->completions[completion_index] = cycles;
+                        }
+                        m_warp->m_pending_mem_request_num--;
+                    }
+                    delete mf_next;
+                    now_l1_data_cache->l1_to_sm.pop();
+                } else {
+                    flag = false;
+                }
+            } else {
+                flag = false;
+            }
         }
     }
 }
@@ -429,9 +459,17 @@ void streaming_multiprocessor::write_back_request_l2(mem_fetch *mf) {
 //    int completion_index = mf->m_completion_index;
 //    block *m_block = get_block(block_id);
 //    warp *m_warp = m_block->get_warp(warp_id);
+//    (sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
+//    (sm_id + 1) % m_gpu->gpm_n_shader
+    auto now_l1_data_cache = m_gpu->g_sm[m_sm_id / m_gpu->gpm_n_shader]
+    [
+            (m_sm_id & 1) ? (m_sm_id - 1) % m_gpu->gpm_n_shader :
+            (m_sm_id + 1) % m_gpu->gpm_n_shader
+    ]
+    ->m_l1_data_cache;
     if (!mf->is_write()) {
-        while (m_l1_data_cache->m_mshrs->probe(mshr_address)) {
-            mem_fetch *mf_next = m_l1_data_cache->m_mshrs->next_access(mshr_address);
+        while (now_l1_data_cache->m_mshrs->probe(mshr_address)) {
+            mem_fetch *mf_next = now_l1_data_cache->m_mshrs->next_access(mshr_address);
 //            printf("complete_mshr_l2\n");
             int block_id_t = mf_next->m_src_block_id;
             int warp_id_t = mf_next->m_src_warp_id;
@@ -454,7 +492,10 @@ void streaming_multiprocessor::write_back_request_l2(mem_fetch *mf) {
             } else {
                 printf("error!\n");
             }
-            m_l1_data_cache->cache_fill(mf, cycles);
+            if (g_mod) {
+                now_l1_data_cache->cache_fill(mf, cycles);
+            }
+            else m_l1_data_cache->cache_fill(mf, cycles);
         }
     } else {
         int block_id = mf->m_src_block_id;
@@ -933,10 +974,10 @@ void sm_unit::unit_cycle(int cycles) {
     mem_fetch_point++;
 //    std::cout<<m_src_block_id<<" "<<m_src_warp_id<<" "<<m_address<<" "<<m_sector_mask<<std::endl;
     int bank_id = (int)l1_bank_hash(mf);
-//    m_sm->m_queue_sm_to_l1[bank_id].push(mf);
-    m_sm->m_gpu->g_sm[m_sm->m_sm_id / m_sm->gpm_n_shader][(m_sm->m_sm_id & 1) ? (m_sm->m_sm_id - 1) %
-    m_sm->gpm_n_shader :
-    (m_sm->m_sm_id +1) % m_sm->gpm_n_shader]->m_queue_sm_to_l1[bank_id].push(mf);
+    m_sm->m_queue_sm_to_l1[bank_id].push(mf);
+//    m_sm->m_gpu->g_sm[m_sm->m_sm_id / m_sm->gpm_n_shader][(m_sm->m_sm_id & 1) ? (m_sm->m_sm_id - 1) %
+//    m_sm->gpm_n_shader :
+//    (m_sm->m_sm_id +1) % m_sm->gpm_n_shader]->m_queue_sm_to_l1[bank_id].push(mf);
 //    m_sm->new_m_queue_sm_to_l1[m_sm->m_sm_id % m_sm->n_shader][bank_id].push(mf);
 //    m_sm->new_m_queue_sm_to_l1[(m_sm->m_sm_id & 1) ? (m_sm->m_sm_id - 1) % m_sm->n_shader : (m_sm->m_sm_id + 1)  %
 //    m_sm->n_shader][bank_id].push(mf); //交换

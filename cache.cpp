@@ -246,7 +246,10 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
 //                printf("error");
 //            }
             mf->m_l1_ready_time = std::stoi(m_gpu_config.m_gpu_config["l1_hit_latency"])+(int)time;
-            l1_to_sm.push(mf);
+            if (g_mod) {
+                new_sm_from_l1_Push(mf);
+            }
+            else l1_to_sm.push(mf);
             return HIT;
         } else {
             //L1 write miss
@@ -300,7 +303,10 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
 //                printf("error");
 //            }
             mf->m_l1_ready_time = std::stoi(m_gpu_config.m_gpu_config["l1_hit_latency"])+(int)time;
-            l1_to_sm.push(mf);
+            if (g_mod) {
+                new_sm_from_l1_Push(mf);
+            }
+            else l1_to_sm.push(mf);
             return HIT;
         } else {
             new_addr_type mshr_addr = m_cache_config.mshr_addr(mf->m_sector_address);
@@ -327,12 +333,34 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
     return MISS;
 }
 
+void l1_data_cache::new_sm_from_l1_Push(mem_fetch *mf) {
+    m_gpu->g_sm[mf->m_sm_id / m_gpu->gpm_n_shader]
+    [
+            (mf->m_sm_id & 1) ? (mf->m_sm_id - 1) % m_gpu->gpm_n_shader :
+                                (mf->m_sm_id + 1) % m_gpu->gpm_n_shader
+    ]
+    ->new_sm_from_l1.push(mf);
+//    [mf->m_sm_id % m_gpu->gpm_n_shader
+}
+
+//void l1_data_cache::new_miss_queue_Push(mem_fetch *mf) {
+//    m_gpu->g_sm[mf->m_sm_id / m_gpu->gpm_n_shader]
+//    [
+//            (mf->m_sm_id & 1) ? (mf->m_sm_id - 1) % m_gpu->gpm_n_shader :
+//            (mf->m_sm_id + 1) % m_gpu->gpm_n_shader
+//    ]
+//            ->m.push(mf);
+////    [mf->m_sm_id % m_gpu->gpm_n_shader
+//}
+
 void l1_data_cache::l1_cache_cycle(int cycles) {
 //    for (auto &mf: l1_to_sm) { //l1->sm first:mf second:remaining mem cycles
 //        mf->m_l1_wait_time --;
 //    }
     //TODO process fill request
     //process miss request
+    int temp = (sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
+               (sm_id + 1) % m_gpu->gpm_n_shader;
     auto & now_sm_to_l1 = m_gpu->g_sm[sm_id / m_gpu->gpm_n_shader][(sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
                                                                    (sm_id + 1) % m_gpu->gpm_n_shader]->m_queue_sm_to_l1; //使用引用要小心
     m_miss_queue_cycle();
@@ -361,14 +389,14 @@ void l1_data_cache::m_miss_queue_cycle() {
     unsigned output_node = mf_next->get_mem_sub_partition_id();
     if (g_mod) {
 //        if (m_gpu->MCM_icnt->HasBuffer(sm_id, request_size)) {
-        if (m_gpu->MCM_icnt->HasBuffer((sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
-                                       (sm_id + 1) % m_gpu->gpm_n_shader, request_size)) {
+        if (m_gpu->MCM_icnt->HasBuffer((sm_id & 1) ? (sm_id - 1) :
+                                       (sm_id + 1), request_size)) {
 //            m_gpu->MCM_icnt->Push(sm_id, output_node, mf_next, request_size);
-            m_gpu->MCM_icnt->Push((sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
-                                  (sm_id + 1) % m_gpu->gpm_n_shader, output_node, mf_next, request_size); //加入Xbar
+            m_gpu->MCM_icnt->Push((sm_id & 1) ? (sm_id - 1) :
+                                  (sm_id + 1), output_node, mf_next, request_size); //加入Xbar
 //            sm_miss_to_l2_list[sm_id]++; // todo for debug
-            sm_miss_to_l2_list[(sm_id & 1) ? (sm_id - 1) % m_gpu->gpm_n_shader :
-                               (sm_id + 1) % m_gpu->gpm_n_shader]++; // todo for debug
+            sm_miss_to_l2_list[(sm_id & 1) ? (sm_id - 1) :
+                               (sm_id + 1)]++; // todo for debug
             m_miss_queue.pop();//向l2求救
         }
     } else { //原始模式
