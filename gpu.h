@@ -123,22 +123,22 @@ public:
                                      .m_gpu_config["gpm_num"]);
         sm_num = std::stoi(m_gpu_config.m_gpu_config["sm_num"]);
         n_shader = sm_num / gpm_num;
-        new_m_queue_sm_to_l1.resize(n_shader);
-        new_m_queue_sm_to_l1_busy.resize(n_shader);
-        for (auto & new_bitset : new_m_queue_sm_to_l1_busy)
-        {
-            new_bitset.reset();
-        }
-        new_m_queue_l1_to_sm.resize(n_shader);
+//        new_m_queue_sm_to_l1.resize(n_shader);
+//        new_m_queue_sm_to_l1_busy.resize(n_shader);
+//        for (auto & new_bitset : new_m_queue_sm_to_l1_busy)
+//        {
+//            new_bitset.reset();
+//        }
+//        m_queue_l1_to_sm_used = false;
         //初始化
     }
 
     void init(gpu* gpu){
         m_gpu = gpu;
 //        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1, gpu);
-        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, new_m_queue_sm_to_l1[m_sm_id %
-        n_shader], gpu); //initialize // todo gqn: 感觉这里有点不对...?
-//        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, new_m_queue_sm_to_l1,gpu);
+        m_l1_data_cache = new l1_data_cache(m_l1_cache_config, m_gpu_config, m_sm_id, m_queue_sm_to_l1,
+//                                            new_m_queue_sm_to_l1[m_sm_id % n_shader],
+                                            gpu); //initialize // todo gqn: 感觉这里有点不对...?
     }
 
 //    void config_relevant_l1(int sm_id)
@@ -204,8 +204,10 @@ public:
 
     l1_data_cache *m_l1_data_cache; //暂时不改
 //    l2_data_cache *m_l2_data_cache;
-    std::vector<l1_data_cache *> new_m_l1_data_cache;
-    std::vector<std::queue<mem_fetch *>> new_m_queue_l1_to_sm;
+//    std::vector<l1_data_cache *> new_m_l1_data_cache;
+//    std::vector<std::queue<mem_fetch *>> new_m_queue_l1_to_sm;
+//    std::queue<mem_fetch *> new_m_queue_l1_to_sm;
+//    bool m_queue_l1_to_sm_used;
     // research gpu structure again  先dev
 
     gpu* m_gpu;
@@ -219,11 +221,11 @@ public:
     kernel *m_active_kernel;
     int m_execute_inst;
     std::map<int, std::queue<mem_fetch *>> m_queue_sm_to_l1; // key: bank id value: mf queue
-    std::vector<std::map<int, std::queue<mem_fetch *>>> new_m_queue_sm_to_l1;
+//    std::vector<std::map<int, std::queue<mem_fetch *>>> new_m_queue_sm_to_l1;
 //    std::map<int, std::queue<mem_fetch *>> new_m_queue_sm_to_l1; // key: bank id value: mf queue
     //sm_to_l1搞大点
     std::bitset<4> m_queue_sm_to_l1_busy;
-    std::vector<std::bitset<4>> new_m_queue_sm_to_l1_busy;
+//    std::vector<std::bitset<4>> new_m_queue_sm_to_l1_busy;
 
     std::vector<mem_fetch *> m_response_fifo;
     unsigned gpm_num;

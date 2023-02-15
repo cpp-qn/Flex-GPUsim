@@ -22,6 +22,14 @@ void gpu::gpu_cycle() {
         sm_active = false;
         gpu_sim_cycles += 1;
         printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
+        if (gpu_sim_cycles >= 100) {
+            for (int i = 0; i < 68; i++) {
+                printf("sm_%2d_push: %3d :: %d :l2_pop\n", i, data_cache::sm_miss_to_l2_list[i], data_cache::l2_pop_list[i]);
+            }
+            printf("%d\n", data_cache::sm_miss_to_l2_list[68]);
+            printf("%d\n", data_cache::sm_miss_to_l2_list[69]);
+            abort();
+        }
         if(g_mod) {
             for (int i = 0; i < gpm_num; i++) {
                 g_memory_partition[i]->memory_partition_cycle(gpu_sim_cycles);
@@ -35,8 +43,16 @@ void gpu::gpu_cycle() {
         }
         else m_icnt->Advance(); //icnt cycle
         if (g_mod) {
-            for (int i = 0; i < gpm_num; i++) {
-                for (auto &sm: g_sm[i]) { //simple mapping
+//            for (auto m_sm : g_sm)
+//                for (auto &sm: m_sm)
+//                    sm->m_queue_l1_to_sm_used = false;
+//            for (int i = 0; i < sm_num; i++) { // 先不拿出来
+//                int sm_id = (i + gpu_sim_cycles) % sm_num;
+//                auto& sm = g_sm[sm_id/gpm_n_shader][sm_id%gpm_n_shader];
+//                sm->m_l1_data_cache->l1_cache_cycle(sm->cycles);
+//            }
+            for (auto m_sm : g_sm) {
+                for (auto &sm: m_sm) { //simple mapping
                     sm->sm_cycle();
                     total_l1_to_l2_num += sm->m_l1_data_cache->m_l1_to_l2_num; //sm l1 cycle
 //                    total_l1_to_l2_num += sm->new_m_l1_data_cache[sm->m_sm_id]->m_l1_to_l2_num; //sm l1 cycle
@@ -174,7 +190,8 @@ void streaming_multiprocessor::sm_cycle() {
     }
 //    m_queue_sm_to_l1_busy.reset();
     unsigned now_sm_id = m_sm_id % n_shader;
-    new_m_queue_sm_to_l1_busy[now_sm_id].reset();
+    m_queue_sm_to_l1_busy.reset();
+//    new_m_queue_sm_to_l1_busy[now_sm_id].reset();
 
 //    auto *mf = (g_mod) ? (mem_fetch *) m_gpu->MCM_icnt->Pop(m_sm_id) :
 //            (mem_fetch *) m_gpu->m_icnt->Pop(m_sm_id);
@@ -195,14 +212,16 @@ void streaming_multiprocessor::sm_cycle() {
     write_back();
     write_back_request_l2(mf);
     auto t1 = Clock::now();
-    if (g_mod) {
-        if (m_sm_id == 0) { //先把所有l1_cache的循环跑了, 不然结果可能有差异
-            for (auto &l1_data_cache : new_m_l1_data_cache) {
-                l1_data_cache->l1_cache_cycle(cycles);
-            }
-        }
-    }
-    else m_l1_data_cache->l1_cache_cycle(cycles);
+//    not do l1_cycle here !!
+//    if (g_mod) {
+//        if (m_sm_id == 0) { //先把所有l1_cache的循环跑了, 不然结果可能有差异
+//            for (auto &l1_data_cache : new_m_l1_data_cache) {
+//                l1_data_cache->l1_cache_cycle(cycles);
+//            }
+//        }
+//    }
+//    else m_l1_data_cache->l1_cache_cycle(cycles);
+    m_l1_data_cache->l1_cache_cycle(cycles);
     auto t2 = Clock::now();
     std::chrono::nanoseconds t21 = t2 - t1;
     access_time += std::chrono::duration_cast<std::chrono::microseconds>(t21).count();
@@ -269,7 +288,7 @@ int streaming_multiprocessor::issue_inst(warp &warp) {
 //                    lsi.process(m_gpu_config, unit, warp, cycles, inst.m_pc, inst.m_pc_index, inst.m_active_thread_num,
 //                                inst.m_opcode, m_sm_id, m_queue_sm_to_l1, m_l1_cache_config, m_active_kernel);
                     lsi.process(m_gpu_config, unit, warp, cycles, inst.m_pc, inst.m_pc_index, inst.m_active_thread_num,
-                                inst.m_opcode, m_sm_id, new_m_queue_sm_to_l1[m_sm_id % n_shader], m_l1_cache_config,
+                                inst.m_opcode, m_sm_id, m_queue_sm_to_l1, m_l1_cache_config,
                                 m_active_kernel);
                 }
 //                    else if(is_ctrl_inst(inst.m_opcode)){// controrl instructions
@@ -296,12 +315,12 @@ int streaming_multiprocessor::issue_inst(warp &warp) {
 void streaming_multiprocessor::write_back() {
     bool flag = true;
     while (flag) {
-        if (g_mod) { //auto &l1_to_sm : new_queue_l1_to_sm
+        if (!g_mod) { //auto &l1_to_sm : new_queue_l1_to_sm
             unsigned start_sm_id = 0;
 //            for (unsigned i = 0; i < m_gpu->sm_num; ++i) {new_m_queue_l1_to_sm[(i+start_sm_id)%m_gpu->sm_num]......}
-            std::queue<mem_fetch *>& l1_to_sm = new_m_queue_l1_to_sm[m_sm_id % n_shader];
-            if (!l1_to_sm.empty()) {
-                mem_fetch *mf_next = l1_to_sm.front();
+//            std::queue<mem_fetch *>& l1_to_sm = new_m_queue_l1_to_sm;//new_m_queue_l1_to_sm[m_sm_id % n_shader];
+            if (!m_l1_data_cache->l1_to_sm.empty()) {
+                mem_fetch *mf_next = m_l1_data_cache->l1_to_sm.front();
                 //  std::cout<<mf_next->m_src_block_id<<" "<<mf_next->m_src_warp_id<<" "<<mf_next->m_address<<" "<<mf_next->m_sector_mask<<std::endl;
                 if (mf_next->m_l1_ready_time <= cycles) {
                     int block_id = mf_next->m_src_block_id;
@@ -317,7 +336,7 @@ void streaming_multiprocessor::write_back() {
                         m_warp->m_pending_mem_request_num--;
                     }
                     delete mf_next;
-                    l1_to_sm.pop();
+                    m_l1_data_cache->l1_to_sm.pop();
                 } else {
                     flag = false;
                 }
@@ -367,10 +386,12 @@ void streaming_multiprocessor::write_back_request_l2(mem_fetch *mf) {
 //    block *m_block = get_block(block_id);
 //    warp *m_warp = m_block->get_warp(warp_id);
     if (!mf->is_write()) {
-        if (g_mod) {
-            while (new_m_l1_data_cache[mf->m_sm_id]->m_mshrs->probe(mshr_address)) {
-                mem_fetch *mf_next = new_m_l1_data_cache[mf->m_sm_id]->m_mshrs->next_access(mshr_address);
+        if (!g_mod) {
+//            while (new_m_l1_data_cache[mf->m_sm_id]->m_mshrs->probe(mshr_address)) {
+//                mem_fetch *mf_next = new_m_l1_data_cache[mf->m_sm_id]->m_mshrs->next_access(mshr_address);
 //            printf("complete_mshr_l2\n");
+            while (m_l1_data_cache->m_mshrs->probe(mshr_address)) {
+                mem_fetch *mf_next = m_l1_data_cache->m_mshrs->next_access(mshr_address);
                 int block_id_t = mf_next->m_src_block_id;
                 int warp_id_t = mf_next->m_src_warp_id;
                 int completion_index_t = mf_next->m_completion_index;
@@ -392,7 +413,7 @@ void streaming_multiprocessor::write_back_request_l2(mem_fetch *mf) {
                 } else {
                     printf("error!\n");
                 }
-                new_m_l1_data_cache[mf->m_sm_id]->cache_fill(mf, cycles);
+//                new_m_l1_data_cache[mf->m_sm_id]->cache_fill(mf, cycles);
             }
         }
         else {
@@ -650,7 +671,7 @@ void gpu::build_gpu() { //这里新建sm，需要递归向下建立各个模块
             //m_sm.push_back(sm);
             g_sm[sm_id / gpm_n_shader].push_back(sm);
         }
-        config_relevant_l1();
+//        config_relevant_l1();
     }
     else {
         m_memory_partition = new memory_partition(m_l2_cache_config, m_gpu_configs);
@@ -854,17 +875,17 @@ void gpu::first_spawn_block() {
     }
 }
 
-void gpu::config_relevant_l1() {
-    for (auto &sms: g_sm) {
-        for (auto &sm: sms) {
-            for (auto &sms_1: g_sm) {
-                for (auto &sm_1: sms) {
-                    sm->new_m_l1_data_cache.emplace_back(sm_1->m_l1_data_cache);
-                }
-            }
-        }
-    }
-}
+//void gpu::config_relevant_l1() {
+//    for (auto &sms: g_sm) {
+//        for (auto &sm: sms) {
+//            for (auto &sms_1: g_sm) {
+//                for (auto &sm_1: sms) {
+//                    sm->new_m_l1_data_cache.emplace_back(sm_1->m_l1_data_cache);
+//                }
+//            }
+//        }
+//    }
+//}
 
 void sm_unit::unit_cycle(int cycles) {
     if(unit_latency>0){
@@ -880,7 +901,7 @@ void sm_unit::unit_cycle(int cycles) {
     auto address = m_inst->m_coalesced_address[mem_fetch_point];
     int m_bank_id = address.second;
 //    if(m_sm->m_queue_sm_to_l1_busy[m_bank_id]) //当前忙，无法处理该请求
-    if(m_sm->new_m_queue_sm_to_l1_busy[m_sm->m_sm_id% m_sm->n_shader][m_bank_id]) //当前忙，无法处理该请求
+    if(m_sm->m_queue_sm_to_l1_busy[m_bank_id]) //当前忙，无法处理该请求
     {
         return;
     }
@@ -900,10 +921,10 @@ void sm_unit::unit_cycle(int cycles) {
     mem_fetch_point++;
 //    std::cout<<m_src_block_id<<" "<<m_src_warp_id<<" "<<m_address<<" "<<m_sector_mask<<std::endl;
     int bank_id = (int)l1_bank_hash(mf);
-//    m_sm->m_queue_sm_to_l1[bank_id].push(mf);
-    m_sm->new_m_queue_sm_to_l1[m_sm->m_sm_id % m_sm->n_shader][bank_id].push(mf);
-//    m_sm->m_queue_sm_to_l1_busy.set(bank_id);
-    m_sm->new_m_queue_sm_to_l1_busy[m_sm->m_sm_id % m_sm->n_shader].set(bank_id);
+    m_sm->m_queue_sm_to_l1[bank_id].push(mf);
+//    m_sm->new_m_queue_sm_to_l1[m_sm->m_sm_id % m_sm->n_shader][bank_id].push(mf);
+    m_sm->m_queue_sm_to_l1_busy.set(bank_id);
+//    m_sm->new_m_queue_sm_to_l1_busy[m_sm->m_sm_id % m_sm->n_shader].set(bank_id);
     m_warp->increase_pending_request(m_completion_index);
     m_warp->m_pending_mem_request_num++;
     m_sm->m_active_kernel->request_nums++;

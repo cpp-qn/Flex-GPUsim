@@ -437,7 +437,7 @@ public:
 
     void cache_fill(mem_fetch *mf, unsigned time);
 
-    void new_l1_to_sm_Push(mem_fetch *mf);
+//    void new_l1_to_sm_Push(mem_fetch *mf);
 };
 
 class l2_data_cache : public data_cache {

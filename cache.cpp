@@ -199,7 +199,7 @@ unsigned tag_array::tag_array_access(new_addr_type addr, unsigned int time, mem_
 }
 
 
-unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned int time) {
+unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned int time) { sm_miss_to_l2_list[69]++;
     bool wr = mf->is_write();
     bool wb = false;
     if (wr) {
@@ -246,10 +246,11 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
 //                printf("error");
 //            }
             mf->m_l1_ready_time = std::stoi(m_gpu_config.m_gpu_config["l1_hit_latency"])+(int)time;
-            if (g_mod) {
-                new_l1_to_sm_Push(mf);
-            }
-            else l1_to_sm.push(mf);
+//            if (g_mod) {
+//                new_l1_to_sm_Push(mf);
+//            }
+//            else l1_to_sm.push(mf);
+            l1_to_sm.push(mf);
             return HIT;
         } else {
             //L1 write miss
@@ -287,7 +288,7 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
 //                m_mshrs->add(mshr_addr, mf);
                 m_store_sector_miss++;
                 mf->m_tlb_hit = m_l1_tlb->is_hit(mf->m_address);
-                m_miss_queue.push(mf);
+                m_miss_queue.push(mf); sm_miss_to_l2_list[68]++;
                 m_sector_store_to_next++;
 //            }
             return MISS;
@@ -303,10 +304,11 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
 //                printf("error");
 //            }
             mf->m_l1_ready_time = std::stoi(m_gpu_config.m_gpu_config["l1_hit_latency"])+(int)time;
-            if (g_mod) {
-                new_l1_to_sm_Push(mf);
-            }
-            else l1_to_sm.push(mf);
+//            if (g_mod) {
+//                new_l1_to_sm_Push(mf);
+//            }
+//            else l1_to_sm.push(mf);
+            l1_to_sm.push(mf);
             return HIT;
         } else {
             new_addr_type mshr_addr = m_cache_config.mshr_addr(mf->m_sector_address);
@@ -323,7 +325,7 @@ unsigned l1_data_cache::cache_access(new_addr_type addr, mem_fetch *mf, unsigned
                 m_load_sector_miss++;
                 m_mshrs->add(mshr_addr, mf);
                 mf->m_tlb_hit = m_l1_tlb->is_hit(mf->m_address);
-                m_miss_queue.push(mf);
+                m_miss_queue.push(mf); sm_miss_to_l2_list[68]++;
                 m_l1_to_l2_num++;
             }
             return MISS;
@@ -379,9 +381,10 @@ void l1_data_cache::cache_fill(mem_fetch *mf, unsigned time) {
     m_tag_array->tag_array_fill(mf->m_address, time, mf->m_sector_mask);
 }
 
-void l1_data_cache::new_l1_to_sm_Push(mem_fetch *mf) {
-    m_gpu->g_sm[mf->m_sm_id / m_gpu->gpm_n_shader][mf->m_sm_id % m_gpu->gpm_n_shader]->new_m_queue_l1_to_sm[sm_id].push(mf);
-}
+//void l1_data_cache::new_l1_to_sm_Push(mem_fetch *mf) {
+//    m_gpu->g_sm[mf->m_sm_id / m_gpu->gpm_n_shader][mf->m_sm_id % m_gpu->gpm_n_shader]
+//    ->new_m_queue_l1_to_sm[sm_id % m_gpu->gpm_n_shader].push(mf);
+//}
 
 
 
@@ -427,7 +430,7 @@ void l2_data_cache::l2_cache_cycle(int cycles) {
     }
     if(mf){
         m_l1_to_l2.push(mf);
-        l2_data_cache::g_l2_list[m_device_id-256]++;
+        l2_data_cache::g_l2_list[m_device_id-68]++;
     }
 
     if(!m_l1_to_l2.empty()){
