@@ -6,13 +6,14 @@
 
 #include "gpu.h"
 #include "debug.h"
+#include "Flex-GPUsim-print.h"
 
 bool is_ld_st_inst(const string &opcode);
 
 bool is_ctrl_inst(const string &opcode);
 
-//std::string benchmark_path = "E:/Science_research/Flex-GPU-2022_12_22/flex-gpusim/benchmarks/";
-std::string benchmark_path = "../benchmarks/";
+std::string benchmark_path = "E:/Science_research/Flex-GPU-2022_12_22/flex-gpusim/benchmarks/";
+//std::string benchmark_path = "../benchmarks/";
 
 void gpu::gpu_cycle() {
     bool sm_active = true;
@@ -157,7 +158,7 @@ void gpu::gpu_cycle() {
     }
 
     int stg_cycles = 0;
-    int l2_rd_sector = 0, l2_wr_sector = 0, l2_rd_hit = 0, l2_wr_hit = 0;
+    int l2_rd_sector = 0, l2_wr_sector = 0, l2_rd_hit = 0, l2_wr_hit = 0, l2_load_next = 0, l2_store_next = 0,  l2_load_miss = 0, l2_store_miss = 0;
     if(g_mod) {
         for (int i = 0; i < gpm_num; i++) {
             for (auto &l2_cache: g_memory_partition[i]->m_l2_caches) {
@@ -173,6 +174,10 @@ void gpu::gpu_cycle() {
                 l2_wr_sector += l2_cache->m_write_cache_access_num;
                 l2_rd_hit += l2_cache->m_load_sector_hit;
                 l2_wr_hit += l2_cache->m_store_sector_hit;
+                l2_load_miss += l2_cache->m_load_sector_miss;
+                l2_store_miss += l2_cache->m_store_sector_miss;
+                l2_store_next += l2_cache->m_sector_store_to_next;
+                l2_load_next += l2_cache->m_sector_load_to_next;
             }
         }
     }
@@ -195,7 +200,8 @@ void gpu::gpu_cycle() {
     gpu_sim_cycles += stg_cycles; //访存周期
     printf("gpu_sim_cycle:%d\n", gpu_sim_cycles);
 
-    int total_sm_cycles = 0, l1_rd_sector = 0, l1_rd_hit = 0, l1_wr_sector = 0, l1_wr_hit = 0;
+    int total_sm_cycles = 0, l1_rd_sector = 0, l1_rd_hit = 0, l1_wr_sector = 0, l1_wr_hit = 0, l1_load_next = 0,
+    l1_store_next = 0, l1_load_miss = 0, l1_store_miss = 0;
 
     if (g_mod) {
         for (int i = 0; i < gpm_num; i++) {
@@ -209,6 +215,10 @@ void gpu::gpu_cycle() {
                 l1_rd_hit += sm->m_l1_data_cache->m_load_sector_hit;
                 l1_wr_sector += sm->m_l1_data_cache->m_write_cache_access_num;
                 l1_wr_hit += sm->m_l1_data_cache->m_store_sector_hit; //there is no need modifying
+                l1_load_next += sm->m_l1_data_cache->m_sector_load_to_next;
+                l1_store_next += sm->m_l1_data_cache->m_sector_store_to_next;
+                l1_load_miss += sm->m_l1_data_cache->m_load_sector_miss;
+                l1_store_miss += sm->m_l1_data_cache->m_store_sector_miss;
 //                l1_rd_sector += sm->m_l1_data_cache->m_read_cache_access_num;
 //                l1_rd_hit += sm->m_l1_data_cache->m_load_sector_hit;
 //                l1_wr_sector += sm->m_l1_data_cache->m_write_cache_access_num;
@@ -254,7 +264,12 @@ void gpu::gpu_cycle() {
 //    for (int i = 0; i < std::stoi(m_gpu_configs.m_gpu_config["mem_num"]); i++) {
 //        printf("l2_use:%d : %d\n", i, l2_data_cache::g_l2_list[i]);
 //    }
-
+    print_logo();
+    print_graph(l1_wr_sector, l1_rd_sector, l1_wr_hit, l1_rd_hit, l1_store_miss, l1_load_miss, l1_store_next,
+                l1_load_next,l2_wr_sector, l2_rd_sector, l2_wr_hit,l2_rd_hit,  l2_store_miss,
+             l2_load_miss, l2_store_next, l2_load_next);
+//    std::cout <<
+//    "99b17c2b92123eb0ba2a0afb2568d18247fc2b24385a65b8e2da7245bef278f799b17c2b92123eb0ba2a0afb2568d18247fc2b24385a65b8e2da7245bef278f7";
 }
 
 
